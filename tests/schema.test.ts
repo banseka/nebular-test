@@ -10,6 +10,7 @@ describe("prisma schema", () => {
     expect(schema).toContain("STUDENT");
     expect(schema).toContain("COACH");
     expect(schema).toContain("ADMIN");
+    expect(schema).toContain("enum Domain");
     expect(schema).toContain("enum Difficulty");
     expect(schema).toContain("enum ProgramStatus");
     expect(schema).toContain("enum CohortStatus");

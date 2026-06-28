@@ -1,4 +1,4 @@
-import { CohortStatus, Difficulty, PrismaClient, ProgramStatus, Role } from "@prisma/client";
+import { CohortStatus, Difficulty, Domain, PrismaClient, ProgramStatus, Role } from "@prisma/client";
 import { DEFAULT_DEV_PASSWORD, hashPassword } from "../src/lib/auth/passwords";
 
 const prisma = new PrismaClient();
@@ -70,7 +70,7 @@ export function buildSeedData(passwordHash: string) {
       id: ids.programA,
       title: "Product Discovery Sprint",
       description: "Practice framing user problems and shaping product bets.",
-      domain: "Product",
+      domain: Domain.PRODUCT,
       targetAudience: "Early-career product managers",
       difficulty: Difficulty.BEGINNER,
       sessionsCount: 3,
@@ -84,7 +84,7 @@ export function buildSeedData(passwordHash: string) {
       id: ids.programB,
       title: "Data Storytelling Lab",
       description: "Turn messy analysis into clear stakeholder narratives.",
-      domain: "Data",
+      domain: Domain.DATA,
       targetAudience: "Aspiring analysts",
       difficulty: Difficulty.INTERMEDIATE,
       sessionsCount: 2,
@@ -98,13 +98,13 @@ export function buildSeedData(passwordHash: string) {
       id: ids.programC,
       title: "Cloud Operations Shadowing",
       description: "Explore incident response and operational readiness.",
-      domain: "Cloud",
+      domain: Domain.SOFTWARE_ENGINEERING,
       targetAudience: "Junior platform engineers",
       difficulty: Difficulty.ADVANCED,
       sessionsCount: 4,
       recommendedCohortSize: 3,
       maxCohortSize: 4,
-      learningOutcomes: [],
+      learningOutcomes: ["Respond to alerts", "Write runbooks", "Triage incidents"],
       status: ProgramStatus.DRAFT,
       coachId: ids.coachA
     }

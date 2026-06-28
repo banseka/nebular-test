@@ -13,6 +13,16 @@ enum Role {
   ADMIN
 }
 
+enum Domain {
+  FINANCE
+  CONSULTING
+  DATA
+  PRODUCT
+  SOFTWARE_ENGINEERING
+  MARKETING
+  ENTREPRENEURSHIP
+}
+
 enum Difficulty {
   BEGINNER
   INTERMEDIATE
@@ -48,20 +58,22 @@ model Program {
   id                    String        @id @default(cuid())
   title                 String
   description           String
-  domain                String
+  domain                Domain
   targetAudience        String
   difficulty            Difficulty
   sessionsCount         Int
   recommendedCohortSize Int           @default(3)
   maxCohortSize         Int
   learningOutcomes      String[]      @default([])
-  status                ProgramStatus
+  status                ProgramStatus @default(DRAFT)
   coachId               String
   coach                 User          @relation("CoachPrograms", fields: [coachId], references: [id], onDelete: Restrict)
   cohorts               Cohort[]
   explorations          Exploration[]
 
+  @@unique([coachId, title])
   @@index([coachId])
+  @@index([status])
 }
 
 model Cohort {
@@ -125,6 +137,10 @@ enum AuthAction {
   SIGNIN
   FAILED_SIGNIN
   ADMIN_CREATE_USER
+  PROGRAM_CREATED
+  PROGRAM_UPDATED
+  PROGRAM_PUBLISHED
+  PROGRAM_ARCHIVED
 }
 
 enum AuthResult {

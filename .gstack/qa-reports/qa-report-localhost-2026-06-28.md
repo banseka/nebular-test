@@ -142,3 +142,57 @@ Health score: 86 -> 96
 ## Updated PR Summary
 
 Focused auth QA verified all 9 requested role/auth checks; found and fixed signup auto-login, duplicate-error rendering, and stale auth-route links.
+
+---
+
+# Focused Coach Program QA - 2026-06-28
+
+## Scope
+
+- Requested URL: `http://localhost:3000/coach/programs`
+- Database prerequisite: PASS. Postgres was reachable before testing with exactly 1 ADMIN, 2 COACH, 3 STUDENT, and 3 seeded Programs.
+- Seeded Coach A: `coach.product@nebula.dev` (`dev-coach-1`)
+- Seeded Coach B: `coach.data@nebula.dev` (`dev-coach-2`)
+
+## Fixes Applied During This Pass
+
+- Fixed program schemas to coerce numeric browser form values (`sessionsCount`, `maxCohortSize`) from strings to numbers.
+- Fixed publish from the edit page so it validates the current form values before setting status to `PUBLISHED`.
+- Removed browser-native-only learning-outcome blocking on create so the app renders an inline validation error.
+
+## Numbered Results
+
+1. PASS - `/coach/programs` shows Coach A's seeded list.
+   Evidence: browser text showed `Product Discovery Sprint — PRODUCT — PUBLISHED` and `Cloud Operations Shadowing — SOFTWARE_ENGINEERING — DRAFT`; DB for Coach A contained those two programs.
+
+2. PASS - `/coach/programs/new` missing learning outcome is blocked inline and creates no row.
+   Evidence: browser text showed `String must contain at least 1 character(s)`; DB count for `QA Missing Outcome 1782677161861` remained 0.
+
+3. PASS - Valid Draft program creation works and is owned by Coach A.
+   Evidence: created `QA Draft Program 1782677161861`; browser list showed status `DRAFT`; DB row `cmqy7yhze0005zwu16jjs0kv3` had `status: DRAFT` and `coachId: dev-coach-1`.
+
+4. PASS - Publishing with a cleared required field is blocked and DB status remains unchanged.
+   Evidence: clearing `targetAudience` then clicking publish showed `String must contain at least 1 character(s)`; DB status remained `DRAFT`.
+
+5. PASS - Restoring the required field and publishing succeeds.
+   Evidence: browser edit page showed `Status: PUBLISHED`; DB status for `cmqy7yhze0005zwu16jjs0kv3` became `PUBLISHED`.
+
+6. PASS - Coach B cannot view or submit edits to Coach A's program.
+   Evidence: direct navigation to `/coach/programs/cmqy7yhze0005zwu16jjs0kv3` as Coach B redirected to `/coach/programs`; direct ownership-protected update path with Coach B actor and Coach A program id threw `AuthorizationError: Not authorized to access this program`; DB title stayed unchanged.
+
+7. PASS - Coach B's `/coach/programs` only lists Coach B programs.
+   Evidence: browser text showed only `Data Storytelling Lab — DATA — PUBLISHED`; Coach A's QA program title was not present; DB query for Coach B returned only `dev-program-data`.
+
+8. PASS - Published-only filter excludes Draft/Archived programs.
+   Evidence: DB had Draft program `dev-program-cloud`; `getPublishedPrograms()` returned only PUBLISHED rows and excluded `dev-program-cloud`.
+
+## Verification
+
+- Browser/database automation: `.gstack/qa-reports/coach-programs-qa.mjs`
+- `npm.cmd exec prisma validate`: passed
+- `npm.cmd test`: passed, 4 files / 39 tests
+- `npm.cmd run lint`: passed, no warnings or errors
+
+## Updated PR Summary
+
+Focused coach-program QA verified all 8 requested checks; found and fixed numeric form coercion plus publish-time validation of current edit fields.

@@ -8,6 +8,7 @@ import {
 } from "@/lib/domain/users";
 import { requireRole } from "@/lib/auth/roles";
 import { signupSchema, adminCreateUserSchema } from "@/lib/validation/users";
+import { assertCoachRole } from "@/lib/domain/programs";
 
 describe("authorization rules", () => {
   describe("public signup", () => {
@@ -47,6 +48,17 @@ describe("authorization rules", () => {
     it("throws for null or undefined actor", () => {
       expect(() => requireRole(null, [Role.ADMIN])).toThrow(AuthorizationError);
       expect(() => requireRole(undefined, [Role.ADMIN])).toThrow(AuthorizationError);
+    });
+  });
+
+  describe("coach role assertion", () => {
+    it("passes for COACH role", () => {
+      expect(() => assertCoachRole({ role: Role.COACH })).not.toThrow();
+    });
+
+    it("throws for STUDENT and ADMIN roles", () => {
+      expect(() => assertCoachRole({ role: Role.STUDENT })).toThrow();
+      expect(() => assertCoachRole({ role: Role.ADMIN })).toThrow();
     });
   });
 });
