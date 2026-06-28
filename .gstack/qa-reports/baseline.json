@@ -1,0 +1,59 @@
+{
+  "date": "2026-06-28",
+  "url": "http://127.0.0.1:3001",
+  "healthScore": 96,
+  "issues": [
+    {
+      "id": "ISSUE-001",
+      "title": "Protected routes failed with NextAuth configuration error",
+      "severity": "High",
+      "category": "Functional",
+      "status": "verified"
+    },
+    {
+      "id": "ISSUE-002",
+      "title": "Protected route signin redirect targeted the wrong auth page",
+      "severity": "Medium",
+      "category": "Functional",
+      "status": "verified"
+    },
+    {
+      "id": "ISSUE-003",
+      "title": "Auth pages are visually bare compared with the landing page",
+      "severity": "Medium",
+      "category": "Visual/UX",
+      "status": "deferred"
+    },
+    {
+      "id": "ISSUE-004",
+      "title": "Signup did not auto-authenticate new students",
+      "severity": "High",
+      "category": "Functional",
+      "status": "verified"
+    },
+    {
+      "id": "ISSUE-005",
+      "title": "Duplicate signup error did not render in the browser",
+      "severity": "Medium",
+      "category": "UX",
+      "status": "verified"
+    },
+    {
+      "id": "ISSUE-006",
+      "title": "Stale auth links and redirects pointed at /signin or /signup",
+      "severity": "Medium",
+      "category": "Functional",
+      "status": "verified"
+    }
+  ],
+  "categoryScores": {
+    "console": 100,
+    "links": 100,
+    "visual": 92,
+    "functional": 96,
+    "ux": 94,
+    "performance": 90,
+    "content": 100,
+    "accessibility": 80
+  }
+}
