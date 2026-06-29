@@ -15,7 +15,7 @@ export function assertSessionWithinCohort(
   }
 }
 
-export function assertUniqueSessionOrders(sessions: SessionCandidate[]) {
+export function assertUniqueSessionOrders(sessions: Array<{ order: number }>) {
   const orders = new Set<number>();
   for (const session of sessions) {
     if (orders.has(session.order)) {

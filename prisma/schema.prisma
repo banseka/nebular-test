@@ -84,10 +84,13 @@ model Cohort {
   endDate         DateTime
   maxParticipants Int
   status          CohortStatus  @default(OPEN)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
   sessions        Session[]
   enrollments     Enrollment[]
 
   @@index([programId])
+  @@index([status])
 }
 
 model Session {
@@ -141,6 +144,9 @@ enum AuthAction {
   PROGRAM_UPDATED
   PROGRAM_PUBLISHED
   PROGRAM_ARCHIVED
+  COHORT_CREATED
+  COHORT_UPDATED
+  SESSION_UPDATED
 }
 
 enum AuthResult {

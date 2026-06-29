@@ -1,11 +1,13 @@
-import { CohortStatus, Role } from "@prisma/client";
+import { CohortStatus, ProgramStatus, Role } from "@prisma/client";
 import { describe, expect, it } from "vitest";
-import { statusAfterEnrollment } from "@/lib/domain/cohorts";
+import { autoScheduleSessions, assertCanCreateCohort, createCohort, statusAfterEnrollment } from "@/lib/domain/cohorts";
 import { assertCanEnroll } from "@/lib/domain/enrollments";
 import { InvariantError } from "@/lib/domain/errors";
 import { assertProgramSizing } from "@/lib/domain/programs";
 import { assertCohortSessions } from "@/lib/domain/cohorts";
+import { createCohortSchema } from "@/lib/validation/cohorts";
 import { createProgramSchema, updateProgramSchema } from "@/lib/validation/programs";
+import { updateCohortSchema, updateSessionsSchema } from "@/lib/validation/cohorts";
 
 const cohort = {
   startDate: new Date("2026-07-01T00:00:00.000Z"),
@@ -58,6 +60,41 @@ describe("business rules", () => {
     ).toThrow(InvariantError);
   });
 
+  it("allows cohort creation only for published programs", () => {
+    const input = {
+      startDate: new Date("2026-07-01T00:00:00.000Z"),
+      endDate: new Date("2026-07-31T00:00:00.000Z"),
+      maxParticipants: 6,
+    };
+
+    expect(() =>
+      assertCanCreateCohort(input, {
+        status: ProgramStatus.PUBLISHED,
+        maxCohortSize: 10,
+      }),
+    ).not.toThrow();
+    expect(() =>
+      assertCanCreateCohort(input, {
+        status: ProgramStatus.DRAFT,
+        maxCohortSize: 10,
+      }),
+    ).toThrow(InvariantError);
+  });
+
+  it("requires cohort endDate after startDate and maxParticipants between 1 and 20", () => {
+    const baseInput = {
+      programId: "program-1",
+      startDate: "2026-07-31",
+      endDate: "2026-07-01",
+      maxParticipants: "6",
+    };
+
+    expect(createCohortSchema.safeParse(baseInput).success).toBe(false);
+    expect(createCohortSchema.safeParse({ ...baseInput, startDate: "2026-07-01", endDate: "2026-07-31", maxParticipants: "0" }).success).toBe(false);
+    expect(createCohortSchema.safeParse({ ...baseInput, startDate: "2026-07-01", endDate: "2026-07-31", maxParticipants: "21" }).success).toBe(false);
+    expect(createCohortSchema.safeParse({ ...baseInput, startDate: "2026-07-01", endDate: "2026-07-31", maxParticipants: "6" }).success).toBe(true);
+  });
+
   it("requires session dates and order to be valid within a cohort", () => {
     expect(() =>
       assertCohortSessions(cohort, { sessionsCount: 2 }, [
@@ -72,6 +109,122 @@ describe("business rules", () => {
         { dateTime: new Date("2026-07-03T12:00:00.000Z"), order: 1 }
       ])
     ).toThrow(InvariantError);
+  });
+
+  it("validates edited session dates remain within cohort bounds", () => {
+    expect(() =>
+      assertCohortSessions(cohort, { sessionsCount: 2 }, [
+        { dateTime: new Date("2026-07-02T12:00:00.000Z"), order: 1 },
+        { dateTime: new Date("2026-08-01T12:00:00.000Z"), order: 2 }
+      ])
+    ).toThrow(InvariantError);
+  });
+
+  it("rejects duplicate and non-sequential edited session orders", () => {
+    expect(() =>
+      assertCohortSessions(cohort, { sessionsCount: 3 }, [
+        { dateTime: new Date("2026-07-02T12:00:00.000Z"), order: 1 },
+        { dateTime: new Date("2026-07-03T12:00:00.000Z"), order: 1 },
+        { dateTime: new Date("2026-07-04T12:00:00.000Z"), order: 3 }
+      ])
+    ).toThrow(InvariantError);
+
+    expect(() =>
+      assertCohortSessions(cohort, { sessionsCount: 3 }, [
+        { dateTime: new Date("2026-07-02T12:00:00.000Z"), order: 1 },
+        { dateTime: new Date("2026-07-03T12:00:00.000Z"), order: 3 },
+        { dateTime: new Date("2026-07-04T12:00:00.000Z"), order: 4 }
+      ])
+    ).toThrow(InvariantError);
+  });
+
+  it("allows only OPEN and CLOSED cohort status updates while preserving sessions separately", () => {
+    expect(updateCohortSchema.safeParse({ cohortId: "cohort-1", status: CohortStatus.OPEN }).success).toBe(true);
+    expect(updateCohortSchema.safeParse({ cohortId: "cohort-1", status: CohortStatus.CLOSED }).success).toBe(true);
+    expect(updateCohortSchema.safeParse({ cohortId: "cohort-1", status: CohortStatus.FULL }).success).toBe(false);
+  });
+
+  it("requires generated session orders to be sequential with no gaps", () => {
+    expect(() =>
+      assertCohortSessions(cohort, { sessionsCount: 3 }, [
+        { dateTime: new Date("2026-07-02T12:00:00.000Z"), order: 1 },
+        { dateTime: new Date("2026-07-03T12:00:00.000Z"), order: 2 },
+        { dateTime: new Date("2026-07-04T12:00:00.000Z"), order: 4 }
+      ])
+    ).toThrow(InvariantError);
+  });
+
+  it("generates auto-scheduled session dates in order within the cohort range", () => {
+    const proposals = autoScheduleSessions({
+      startDate: new Date("2026-07-06T00:00:00.000Z"),
+      endDate: new Date("2026-07-20T00:00:00.000Z"),
+      sessions: [{ order: 1 }, { order: 2 }, { order: 3 }],
+    });
+
+    expect(proposals.map((proposal) => proposal.order)).toEqual([1, 2, 3]);
+    expect(proposals.map((proposal) => proposal.dateTime.toISOString())).toEqual([
+      "2026-07-06T00:00:00.000Z",
+      "2026-07-13T00:00:00.000Z",
+      "2026-07-20T00:00:00.000Z",
+    ]);
+  });
+
+  it("rejects client-supplied sessions during cohort creation", async () => {
+    // Regression: focused /qa on 2026-06-29 found tampered create payloads
+    // with invalid sessions were ignored and still created cohorts.
+    await expect(
+      createCohort(
+        { id: "coach-1", role: Role.COACH },
+        {
+          programId: "program-1",
+          startDate: new Date("2026-07-06T00:00:00.000Z"),
+          endDate: new Date("2026-07-20T00:00:00.000Z"),
+          maxParticipants: 6,
+          sessions: [{ order: 1 }],
+        } as any,
+      ),
+    ).rejects.toThrow("Session payload is not accepted during cohort creation");
+  });
+
+  it("does not let auto-schedule proposals bypass session date validation", () => {
+    const proposals = autoScheduleSessions({
+      startDate: new Date("2026-07-06T00:00:00.000Z"),
+      endDate: new Date("2026-07-20T00:00:00.000Z"),
+      sessions: [{ order: 1 }, { order: 2 }],
+    });
+
+    const result = updateSessionsSchema.safeParse({
+      cohortId: "cohort-1",
+      sessions: [
+        {
+          id: "session-1",
+          title: "Kickoff",
+          description: "",
+          dateTime: proposals[0].dateTime,
+          durationMinutes: 45,
+          order: 1,
+        },
+        {
+          id: "session-2",
+          title: "Wrap",
+          description: "",
+          dateTime: "2026-08-01T00:00:00.000Z",
+          durationMinutes: 45,
+          order: 2,
+        },
+      ],
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(() =>
+        assertCohortSessions(
+          { startDate: new Date("2026-07-06T00:00:00.000Z"), endDate: new Date("2026-07-20T00:00:00.000Z") },
+          { sessionsCount: 2 },
+          result.data.sessions,
+        ),
+      ).toThrow(InvariantError);
+    }
   });
 
   it("rejects duplicate and non-student enrollments", () => {

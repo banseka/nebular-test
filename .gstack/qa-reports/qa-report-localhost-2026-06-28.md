@@ -196,3 +196,94 @@ Focused auth QA verified all 9 requested role/auth checks; found and fixed signu
 ## Updated PR Summary
 
 Focused coach-program QA verified all 8 requested checks; found and fixed numeric form coercion plus publish-time validation of current edit fields.
+
+---
+
+# Cohort & Session Scheduling Implementation QA - 2026-06-28
+
+## Scope
+
+- Feature: `003-cohort-session-scheduling`
+- Target: `http://localhost:3000`
+- Database: Postgres reachable; Prisma migration `20260628213000_add_cohort_session_scheduling_fields` applied.
+
+## Results
+
+- PASS - Coach A can create a cohort on a PUBLISHED program; generated session count matches `Program.sessionsCount` and orders are sequential.
+- PASS - Cohort creation on a DRAFT program is rejected.
+- PASS - Session title edits persist in the database.
+- PASS - Cohort status update to CLOSED persists in the database.
+- PASS - Auto-schedule proposals return one date per session and stay inside the cohort range.
+- PASS - Coach B cannot access or update Coach A's cohort/session data through direct domain paths.
+- PASS - Authenticated HTTP route checks load Coach A `/coach/programs`, program detail, and own cohort edit page.
+- PASS - Coach B direct HTTP navigation to Coach A `/coach/cohorts/[id]/edit` redirects to `/coach/programs`.
+
+## Verification
+
+- Live DB/domain script: `.gstack/qa-reports/cohort-session-implementation-qa.ts`
+- Authenticated HTTP route script: `.gstack/qa-reports/cohort-session-http-qa.ts`
+- `npm.cmd exec prisma validate`: passed
+- `npm.cmd exec prisma generate`: passed
+- `npm.cmd exec tsc -- --noEmit`: passed
+- `npm.cmd test`: passed, 4 files / 49 tests
+- `npm.cmd run lint`: passed, no warnings or errors
+
+---
+
+# Focused Cohort Creation & Ownership QA - 2026-06-29
+
+## Scope
+
+- Requested URL: `http://localhost:3000/coach/programs`
+- Database prerequisite: PASS. Postgres was reachable and seeded with Admins, Coaches, Students, Programs, Cohorts, and Sessions.
+- Seeded Coach A: `coach.product@nebula.dev`
+- Seeded Coach B: `coach.data@nebula.dev`
+- Authenticated HTTP check: Coach A signed in and loaded `/coach/programs` with status 200.
+
+## Fix Applied During This Pass
+
+- Rejected client-supplied `sessions` payloads during cohort creation in both the Server Action and domain function.
+- Reason: initial QA showed tampered session-count/date/order payloads were ignored and a cohort was still created with server-generated sessions.
+- Regression coverage: `tests/business-rules.test.ts` now covers rejection of client-supplied sessions during cohort creation.
+
+## Numbered Results
+
+1. PASS - Creating a cohort on a DRAFT program is rejected.
+   Evidence: error `Cohorts can only be created for published programs`; DB cohort count for DRAFT program `cmqylklrz0001gphbm6shkh9h` stayed `0 -> 0`.
+
+2. PASS - Creating a cohort with `endDate` before `startDate` is rejected.
+   Evidence: error `endDate must be after startDate`; DB cohort count stayed `0 -> 0`.
+
+3. PASS - `maxParticipants = 0` and `maxParticipants = 21` are both rejected.
+   Evidence: both returned `maxParticipants must be between 1 and 20`; DB cohort count stayed `0 -> 0`.
+
+4. PASS - Tampered create payload with fewer sessions than `program.sessionsCount` is rejected.
+   Evidence: error `Session payload is not accepted during cohort creation`; DB cohort count stayed `0 -> 0`, with no partial cohort/session rows.
+
+5. PASS - Tampered create payload with an out-of-range session date is rejected.
+   Evidence: error `Session payload is not accepted during cohort creation`; DB cohort count stayed `0 -> 0`.
+
+6. PASS - Tampered create payload with duplicate/non-sequential order values is rejected.
+   Evidence: error `Session payload is not accepted during cohort creation`; DB cohort count stayed `0 -> 0`.
+
+7. PASS - Fully valid cohort creation succeeds.
+   Evidence: cohort `cmqylklth0005gphbw4xn4q4a` persisted with status `OPEN`, 3 sessions, and orders `1,2,3`.
+
+8. PASS - Auto-schedule works for a 14-day, 4-session cohort and manual edits persist.
+   Evidence: proposed dates were `2027-02-01T00:00:00.000Z`, `2027-02-05T16:00:00.000Z`, `2027-02-10T08:00:00.000Z`, `2027-02-15T00:00:00.000Z`; equal gaps `403200000ms`; manually edited session date persisted as `2027-02-03T10:00:00.000Z`.
+
+9. PASS - CRITICAL ownership: Coach B cannot create a cohort on Coach A's program via direct domain call.
+   Evidence: error `Not authorized to access this program`; Coach A program cohort count stayed `1 -> 1`.
+
+10. PASS - CRITICAL ownership: Coach B cannot edit Coach A's session via direct update path.
+    Evidence: error `Not authorized to access this cohort`; session title stayed `Session 1`; date was unchanged.
+
+11. PASS - Existing cohorts are not retroactively altered after `Program.sessionsCount` changes.
+    Evidence: program `cmqylklxq000mgphba3tm99wj` changed `sessionsCount` from 3 to 4; existing cohort still had 3 sessions; newly created cohort had 4 sessions.
+
+## Verification
+
+- Focused QA script: `.gstack/qa-reports/focused-cohort-qa-2026-06-29.ts`
+- `npm.cmd test`: passed, 4 files / 50 tests
+- `npm.cmd exec tsc -- --noEmit`: passed
+- `npm.cmd run lint`: passed, no warnings or errors

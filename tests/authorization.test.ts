@@ -9,6 +9,7 @@ import {
 import { requireRole } from "@/lib/auth/roles";
 import { signupSchema, adminCreateUserSchema } from "@/lib/validation/users";
 import { assertCoachRole } from "@/lib/domain/programs";
+import { createCohort, updateSessions } from "@/lib/domain/cohorts";
 
 describe("authorization rules", () => {
   describe("public signup", () => {
@@ -59,6 +60,35 @@ describe("authorization rules", () => {
     it("throws for STUDENT and ADMIN roles", () => {
       expect(() => assertCoachRole({ role: Role.STUDENT })).toThrow();
       expect(() => assertCoachRole({ role: Role.ADMIN })).toThrow();
+    });
+  });
+
+  describe("cohort creation authorization", () => {
+    it("allows only coaches to create cohorts", async () => {
+      const input = {
+        programId: "program-1",
+        startDate: new Date("2026-07-06T00:00:00.000Z"),
+        endDate: new Date("2026-07-20T00:00:00.000Z"),
+        maxParticipants: 6,
+      };
+
+      await expect(
+        createCohort({ id: "student-1", role: Role.STUDENT }, input),
+      ).rejects.toThrow();
+      await expect(
+        createCohort({ id: "admin-1", role: Role.ADMIN }, input),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe("cohort session update authorization", () => {
+    it("allows only coaches to update cohort sessions", async () => {
+      await expect(
+        updateSessions({ id: "student-1", role: Role.STUDENT }, "cohort-1", []),
+      ).rejects.toThrow();
+      await expect(
+        updateSessions({ id: "admin-1", role: Role.ADMIN }, "cohort-1", []),
+      ).rejects.toThrow();
     });
   });
 });
