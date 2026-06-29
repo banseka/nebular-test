@@ -287,3 +287,116 @@ Focused coach-program QA verified all 8 requested checks; found and fixed numeri
 - `npm.cmd test`: passed, 4 files / 50 tests
 - `npm.cmd exec tsc -- --noEmit`: passed
 - `npm.cmd run lint`: passed, no warnings or errors
+
+---
+
+# Focused Cohort Rule-Independence Retest - 2026-06-29
+
+## Scope
+
+- Requested URL: `http://localhost:3000/coach/programs`
+- Purpose: Resolve whether invalid client-supplied session payloads fail through independent session count/date/order validation or through one blanket rejection.
+- Database prerequisite: PASS. Postgres was reachable with Admins, Coaches, Students, Programs, Cohorts, and Sessions.
+- Authenticated HTTP check: Coach A loaded `/coach/programs` successfully.
+
+## Code Path Inspection
+
+A. Cohort + session creation is a two-step product flow, not a single client-submitted cohort+sessions create flow.
+
+- `src/app/coach/programs/[id]/cohorts/actions.ts` accepts only `programId`, `startDate`, `endDate`, and `maxParticipants` for creation.
+- `src/lib/domain/cohorts.ts:createCohort()` then generates sessions server-side via `buildGeneratedSessions(input, program.sessionsCount)` and persists the cohort plus generated sessions in one Prisma nested `cohort.create`.
+- Session editing is separate in `src/lib/domain/cohorts.ts:updateSessions()` and `/coach/cohorts/[id]/edit/actions.ts`.
+
+B. In the creation path, session count, session date range, and session order are not independently evaluated for client-supplied session arrays.
+
+- The Server Action has an early guard: `if (formData.has("sessions")) return { ok: false, error: "Session payload is not accepted during cohort creation" };`
+- The domain function has the matching early guard: `if ("sessions" in input) throw new InvariantError("Session payload is not accepted during cohort creation");`
+- Because this happens before generated-session validation, the client-supplied session count/date/order values are never individually checked in the creation path.
+
+## Numbered Results
+
+1. PASS for rejection/no persistence, but FAIL for rule independence.
+   Exact error: `"Session payload is not accepted during cohort creation"`
+   Evidence: PUBLISHED program `cmqylz4q4000128d4fs50nkep`, `sessionsCount=3`; submitted 2 sessions; DB cohort count `0 -> 0`, session count `0 -> 0`.
+
+2. PASS for rejection/no persistence, but FAIL for rule independence.
+   Exact error: `"Session payload is not accepted during cohort creation"`
+   Evidence: submitted 3 sessions with order `1,2,3`, one date before `startDate`; DB cohort count `0 -> 0`, session count `0 -> 0`.
+
+3. PASS for rejection/no persistence, but FAIL for rule independence.
+   Exact error: `"Session payload is not accepted during cohort creation"`
+   Evidence: submitted 3 in-range sessions with orders `1,1,3`; DB cohort count `0 -> 0`, session count `0 -> 0`.
+
+## Rule Independence Finding
+
+FAIL - the three messages are the same string, not three distinct rule-specific strings.
+
+Exact unique message returned by all three cases:
+
+`"Session payload is not accepted during cohort creation"`
+
+This means the three business rules are not being independently validated for client-supplied sessions during cohort creation. The app does reject the tampered payloads and persists no Cohort/Session rows, but it rejects them via a single blanket gate before count, date-range, or order validation can fire independently.
+
+## Verification
+
+- Focused rule-independence script: `.gstack/qa-reports/focused-cohort-rule-independence-2026-06-29.ts`
+- Authenticated HTTP smoke: `.gstack/qa-reports/cohort-session-http-qa.ts`
+
+---
+
+# Focused Session Update Invariant QA - 2026-06-29
+
+## Scope
+
+- Requested URL: `http://localhost:3000/coach/programs`
+- Purpose: Verify whether `updateSessions()` enforces session date-range, order, count, and ownership invariants after cohort creation.
+- Database prerequisite: PASS. Postgres was reachable with Admins, Coaches, Students, Programs, Cohorts, and Sessions.
+- Authenticated HTTP check: Coach A loaded `/coach/programs`; Coach B remained blocked from Coach A's cohort edit page.
+- Test cohort: `cmqymatd50003cdm856y74kuy`
+- Test cohort range: `2027-07-01T00:00:00.000Z` to `2027-07-10T00:00:00.000Z`
+- Baseline sessions: 3 sessions, dates in range, orders `1,2,3`
+
+## Code Path Inspection
+
+- `src/lib/domain/cohorts.ts:updateSessions()` calls `requireCohortOwner(cohortId, actor.id)` before validating or mutating data.
+- It then calls `assertCohortSessions(cohort, cohort.program, sessions)`.
+- `assertCohortSessions()` checks:
+  - `sessions.length !== program.sessionsCount` -> `cohort session count must match program sessionsCount`
+  - `assertSequentialSessionOrders()` -> duplicate and gap order checks
+  - `assertSessionWithinCohort()` for each submitted session date
+- Only after those checks does `updateSessions()` enter the Prisma transaction that writes session updates.
+
+## Numbered Results
+
+1. PASS - Editing one session date before the cohort start date is rejected.
+   Exact error: `"session dateTime must be within cohort date range"`
+   Evidence: DB snapshot unchanged; session dates remained `2027-07-01T00:00:00.000Z`, `2027-07-05T12:00:00.000Z`, `2027-07-10T00:00:00.000Z`.
+
+2. PASS - Editing one session date after the cohort end date is rejected.
+   Exact error: `"session dateTime must be within cohort date range"`
+   Evidence: DB snapshot unchanged; session dates remained in range.
+
+3. PASS - Duplicate order values are rejected.
+   Exact error: `"session order must be unique within cohort"`
+   Evidence: attempted orders `1,1,3`; DB snapshot unchanged with persisted orders `1,2,3`.
+
+4. PASS - Non-sequential order values with a gap are rejected.
+   Exact error: `"session order must be sequential within cohort"`
+   Evidence: attempted orders `1,2,4`; DB snapshot unchanged with persisted orders `1,2,3`.
+
+5. PASS - Changing session count away from `program.sessionsCount` is rejected through the direct update path.
+   Exact errors: remove case `"cohort session count must match program sessionsCount"`; add case `"cohort session count must match program sessionsCount"`.
+   Evidence: direct `updateSessions()` calls with 2 and 4 sessions were possible to attempt but rejected; DB count stayed 3 after both attempts.
+
+6. PASS - `updateSessions()` has its own ownership check.
+   Exact error: `"Not authorized to access this cohort"`
+   Evidence: Coach B attempted to update Coach A's cohort; DB snapshot unchanged and first session title remained `Session 1`.
+
+## Invariant Conclusion
+
+PASS - the three business rules are enforced post-creation through `updateSessions()`. Date range, duplicate order, gap order, and session-count changes each produced rule-specific errors, and no invalid session state was persisted.
+
+## Verification
+
+- Focused update-invariant script: `.gstack/qa-reports/focused-session-update-invariants-2026-06-29.ts`
+- Authenticated HTTP smoke: `.gstack/qa-reports/cohort-session-http-qa.ts`
