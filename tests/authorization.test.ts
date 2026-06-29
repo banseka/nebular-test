@@ -1,6 +1,6 @@
 import { Role } from "@prisma/client";
 import { describe, expect, it } from "vitest";
-import { AuthorizationError } from "@/lib/domain/errors";
+import { AuthorizationError, InvariantError } from "@/lib/domain/errors";
 import {
   assertCanCreatePrivilegedAccount,
   createPublicSignupUser,
@@ -10,6 +10,8 @@ import { requireRole } from "@/lib/auth/roles";
 import { signupSchema, adminCreateUserSchema } from "@/lib/validation/users";
 import { assertCoachRole } from "@/lib/domain/programs";
 import { createCohort, updateSessions } from "@/lib/domain/cohorts";
+import { assertCanEnroll } from "@/lib/domain/enrollments";
+import { CohortStatus } from "@prisma/client";
 
 describe("authorization rules", () => {
   describe("public signup", () => {
@@ -89,6 +91,54 @@ describe("authorization rules", () => {
       await expect(
         updateSessions({ id: "admin-1", role: Role.ADMIN }, "cohort-1", []),
       ).rejects.toThrow();
+    });
+  });
+
+  describe("student enrollment authorization", () => {
+    it("allows only students to enroll in cohorts", () => {
+      expect(() =>
+        assertCanEnroll({
+          student: { role: Role.STUDENT },
+          cohort: { status: CohortStatus.OPEN, maxParticipants: 3 },
+          existingEnrollmentCount: 0,
+          alreadyEnrolled: false,
+        }),
+      ).not.toThrow();
+
+      expect(() =>
+        assertCanEnroll({
+          student: { role: Role.COACH },
+          cohort: { status: CohortStatus.OPEN, maxParticipants: 3 },
+          existingEnrollmentCount: 0,
+          alreadyEnrolled: false,
+        }),
+      ).toThrow(AuthorizationError);
+
+      expect(() =>
+        assertCanEnroll({
+          student: { role: Role.ADMIN },
+          cohort: { status: CohortStatus.OPEN, maxParticipants: 3 },
+          existingEnrollmentCount: 0,
+          alreadyEnrolled: false,
+        }),
+      ).toThrow(AuthorizationError);
+    });
+
+    it("keeps my-programs scoped to student role checks", () => {
+      expect(() => requireRole({ role: Role.STUDENT }, [Role.STUDENT])).not.toThrow();
+      expect(() => requireRole({ role: Role.COACH }, [Role.STUDENT])).toThrow(AuthorizationError);
+      expect(() => requireRole({ role: Role.ADMIN }, [Role.STUDENT])).toThrow(AuthorizationError);
+    });
+
+    it("rejects duplicate student enrollment with the exact message", () => {
+      expect(() =>
+        assertCanEnroll({
+          student: { role: Role.STUDENT },
+          cohort: { status: CohortStatus.OPEN, maxParticipants: 3 },
+          existingEnrollmentCount: 1,
+          alreadyEnrolled: true,
+        }),
+      ).toThrow(new InvariantError("Already enrolled in this cohort"));
     });
   });
 });

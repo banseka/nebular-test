@@ -1,4 +1,4 @@
-import { AuthAction, AuthResult, Difficulty, Domain, ProgramStatus, Role } from "@prisma/client";
+import { AuthAction, AuthResult, Difficulty, Domain, Prisma, ProgramStatus, Role } from "@prisma/client";
 import { InvariantError, AuthorizationError } from "@/lib/domain/errors";
 import { prisma } from "@/lib/db/prisma";
 import { logAuthEvent } from "@/lib/auth/audit";
@@ -52,9 +52,34 @@ export async function getProgramById(programId: string) {
   return prisma.program.findUnique({ where: { id: programId } });
 }
 
-export async function getPublishedPrograms() {
+export type PublishedProgramFilters = {
+  title?: string;
+  domain?: Domain;
+  coachName?: string;
+};
+
+export function buildPublishedProgramWhere(
+  filters: PublishedProgramFilters = {},
+): Prisma.ProgramWhereInput {
+  return {
+    status: ProgramStatus.PUBLISHED,
+    ...(filters.title
+      ? { title: { contains: filters.title, mode: "insensitive" } }
+      : {}),
+    ...(filters.domain ? { domain: filters.domain } : {}),
+    ...(filters.coachName
+      ? {
+          coach: {
+            name: { contains: filters.coachName, mode: "insensitive" },
+          },
+        }
+      : {}),
+  };
+}
+
+export async function getPublishedPrograms(filters: PublishedProgramFilters = {}) {
   return prisma.program.findMany({
-    where: { status: ProgramStatus.PUBLISHED },
+    where: buildPublishedProgramWhere(filters),
     select: {
       id: true,
       title: true,
@@ -66,8 +91,52 @@ export async function getPublishedPrograms() {
       recommendedCohortSize: true,
       maxCohortSize: true,
       learningOutcomes: true,
+      coach: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
     },
-    orderBy: { id: "desc" },
+    orderBy: { title: "asc" },
+  });
+}
+
+export async function getPublishedProgramDetail(programId: string) {
+  return prisma.program.findFirst({
+    where: {
+      id: programId,
+      status: ProgramStatus.PUBLISHED,
+    },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      domain: true,
+      difficulty: true,
+      targetAudience: true,
+      sessionsCount: true,
+      recommendedCohortSize: true,
+      maxCohortSize: true,
+      learningOutcomes: true,
+      coach: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      cohorts: {
+        select: {
+          id: true,
+          startDate: true,
+          endDate: true,
+          maxParticipants: true,
+          status: true,
+          _count: { select: { enrollments: true } },
+        },
+        orderBy: { startDate: "asc" },
+      },
+    },
   });
 }
 

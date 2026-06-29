@@ -21,10 +21,6 @@ export default withAuth(
       return NextResponse.redirect(new URL("/", req.url));
     }
 
-    if (path.startsWith("/programs") && role !== "STUDENT") {
-      return NextResponse.redirect(new URL("/", req.url));
-    }
-
     return NextResponse.next();
   },
   {
@@ -38,5 +34,5 @@ export default withAuth(
 );
 
 export const config = {
-  matcher: ["/admin/:path*", "/coach/:path*", "/my-programs/:path*", "/programs"],
+  matcher: ["/admin/:path*", "/coach/:path*", "/my-programs/:path*", "/programs/:path*"],
 };

@@ -16,6 +16,10 @@ export function requireAdmin(actor: { role: Role } | null | undefined) {
   requireRole(actor, [Role.ADMIN]);
 }
 
+export function requireStudent(actor: { role: Role } | null | undefined) {
+  requireRole(actor, [Role.STUDENT]);
+}
+
 export function isPrivilegedRole(role: Role) {
   return role === Role.ADMIN || role === Role.COACH;
 }

@@ -1,10 +1,12 @@
-import { CohortStatus, ProgramStatus, Role } from "@prisma/client";
+import { CohortStatus, Domain, ProgramStatus, Role } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 import { autoScheduleSessions, assertCanCreateCohort, createCohort, statusAfterEnrollment } from "@/lib/domain/cohorts";
 import { assertCanEnroll } from "@/lib/domain/enrollments";
 import { InvariantError } from "@/lib/domain/errors";
 import { assertProgramSizing } from "@/lib/domain/programs";
 import { assertCohortSessions } from "@/lib/domain/cohorts";
+import { buildPublishedProgramWhere } from "@/lib/domain/programs";
+import { ALREADY_ENROLLED_ERROR, COHORT_FULL_ERROR } from "@/lib/domain/enrollments";
 import { createCohortSchema } from "@/lib/validation/cohorts";
 import { createProgramSchema, updateProgramSchema } from "@/lib/validation/programs";
 import { updateCohortSchema, updateSessionsSchema } from "@/lib/validation/cohorts";
@@ -235,7 +237,7 @@ describe("business rules", () => {
         existingEnrollmentCount: 0,
         alreadyEnrolled: false
       })
-    ).toThrow(InvariantError);
+    ).toThrow("Only students can enroll in cohorts");
 
     expect(() =>
       assertCanEnroll({
@@ -244,7 +246,7 @@ describe("business rules", () => {
         existingEnrollmentCount: 0,
         alreadyEnrolled: true
       })
-    ).toThrow(InvariantError);
+    ).toThrow(ALREADY_ENROLLED_ERROR);
   });
 
   it("rejects full or closed cohorts and transitions open cohorts to full", () => {
@@ -264,7 +266,7 @@ describe("business rules", () => {
         existingEnrollmentCount: 2,
         alreadyEnrolled: false
       })
-    ).toThrow(InvariantError);
+    ).toThrow(COHORT_FULL_ERROR);
 
     expect(
       statusAfterEnrollment({
@@ -273,6 +275,29 @@ describe("business rules", () => {
         maxParticipants: 3
       })
     ).toBe(CohortStatus.FULL);
+  });
+
+  it("builds published-only filters with AND semantics", () => {
+    const where = buildPublishedProgramWhere({
+      title: "data",
+      domain: Domain.DATA,
+      coachName: "mateo",
+    });
+
+    expect(where).toEqual({
+      status: ProgramStatus.PUBLISHED,
+      title: { contains: "data", mode: "insensitive" },
+      domain: Domain.DATA,
+      coach: {
+        name: { contains: "mateo", mode: "insensitive" },
+      },
+    });
+  });
+
+  it("keeps published-only filtering when no search filters are provided", () => {
+    expect(buildPublishedProgramWhere()).toEqual({
+      status: ProgramStatus.PUBLISHED,
+    });
   });
 
   describe("createProgramSchema validation", () => {
