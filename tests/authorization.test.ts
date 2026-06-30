@@ -83,6 +83,24 @@ describe("authorization rules", () => {
     });
   });
 
+  describe("cross-coach ownership — program", () => {
+    it("rejects coach accessing another coach's program", async () => {
+      const { requireProgramOwner } = await import("@/lib/domain/programs");
+      await expect(
+        requireProgramOwner("program-1", "other-coach-id"),
+      ).rejects.toThrow(AuthorizationError);
+    });
+  });
+
+  describe("cross-coach ownership — cohort", () => {
+    it("rejects coach accessing another coach's cohort", async () => {
+      const { requireCohortOwner } = await import("@/lib/domain/cohorts");
+      await expect(
+        requireCohortOwner("cohort-1", "other-coach-id"),
+      ).rejects.toThrow(AuthorizationError);
+    });
+  });
+
   describe("cohort session update authorization", () => {
     it("allows only coaches to update cohort sessions", async () => {
       await expect(
@@ -91,6 +109,12 @@ describe("authorization rules", () => {
       await expect(
         updateSessions({ id: "admin-1", role: Role.ADMIN }, "cohort-1", []),
       ).rejects.toThrow();
+    });
+
+    it("rejects coach updating another coach's sessions", async () => {
+      await expect(
+        updateSessions({ id: "other-coach-id", role: Role.COACH }, "cohort-1", []),
+      ).rejects.toThrow(AuthorizationError);
     });
   });
 

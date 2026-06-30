@@ -2,6 +2,8 @@
 
 import { FormEvent, useState } from "react";
 import { createCohortAction, type CreateCohortState } from "./cohorts/actions";
+import { InlineError } from "@/components/ui/InlineError";
+import { Button, Field, TextInput } from "@/components/ui/design-system";
 
 export default function CreateCohortForm({
   programId,
@@ -26,23 +28,20 @@ export default function CreateCohortForm({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      {state?.error && <p style={{ color: "red" }}>{state.error}</p>}
+    <form onSubmit={handleSubmit} className="space-y-4">
+      {state?.error && <InlineError message={state.error} />}
       <input type="hidden" name="programId" value={programId} />
 
-      <div>
-        <label htmlFor="startDate">Start date</label>
-        <input id="startDate" name="startDate" type="date" required />
-      </div>
+      <Field label="Start date" htmlFor="startDate">
+        <TextInput id="startDate" name="startDate" type="date" required />
+      </Field>
 
-      <div>
-        <label htmlFor="endDate">End date</label>
-        <input id="endDate" name="endDate" type="date" required />
-      </div>
+      <Field label="End date" htmlFor="endDate">
+        <TextInput id="endDate" name="endDate" type="date" required />
+      </Field>
 
-      <div>
-        <label htmlFor="maxParticipants">Max participants</label>
-        <input
+      <Field label="Max participants" htmlFor="maxParticipants">
+        <TextInput
           id="maxParticipants"
           name="maxParticipants"
           type="number"
@@ -51,11 +50,11 @@ export default function CreateCohortForm({
           defaultValue={Math.min(maxCohortSize, 6)}
           required
         />
-      </div>
+      </Field>
 
-      <button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending}>
         {pending ? "Creating..." : "Create Cohort"}
-      </button>
+      </Button>
     </form>
   );
 }

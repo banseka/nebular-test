@@ -4,6 +4,10 @@ import { notFound, redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth/nextauth";
 import { getPublishedProgramDetail } from "@/lib/domain/programs";
 import { enrollInCohort } from "./actions";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Badge, Button, ButtonLink, PageHeader, Panel } from "@/components/ui/design-system";
+import { SessionRail } from "@/components/schedule/SessionRail";
+import { formatEnum } from "@/lib/utils";
 
 type ProgramDetailPageProps = {
   params: { id: string };
@@ -27,90 +31,114 @@ export default async function ProgramDetailPage({ params, searchParams }: Progra
   const isStudent = session.user.role === Role.STUDENT;
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8">
+    <main className="page-shell">
       <p className="mb-6">
-        <a className="text-sm font-medium text-slate-700" href="/programs">
+        <ButtonLink href="/programs" variant="secondary">
           Back to programs
-        </a>
+        </ButtonLink>
       </p>
 
       {searchParams?.error ? (
-        <p className="mb-4 rounded border border-red-200 bg-red-50 p-3 text-red-700">
+        <p className="mb-4 rounded-md border border-rust/30 bg-rust/10 px-3 py-2 text-sm font-semibold text-rust">
           {searchParams.error}
         </p>
       ) : null}
 
       {searchParams?.enrolled ? (
-        <p className="mb-4 rounded border border-green-200 bg-green-50 p-3 text-green-700">
+        <p className="mb-4 rounded-md border border-moss/30 bg-moss/10 px-3 py-2 text-sm font-semibold text-moss">
           Enrollment confirmed.
         </p>
       ) : null}
 
-      <section className="mb-8">
-        <p className="text-sm font-medium uppercase tracking-wide text-slate-500">
-          {formatEnum(program.domain)} · {formatEnum(program.difficulty)}
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold text-slate-950">{program.title}</h1>
-        <p className="mt-3 text-slate-700">{program.description}</p>
-        <dl className="mt-5 grid gap-3 md:grid-cols-2">
-          <div>
-            <dt className="text-sm font-medium text-slate-500">Coach</dt>
-            <dd className="text-slate-900">{program.coach.name}</dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-slate-500">Target audience</dt>
-            <dd className="text-slate-900">{program.targetAudience}</dd>
-          </div>
-        </dl>
-      </section>
+      <PageHeader
+        eyebrow={`${formatEnum(program.domain)} / ${formatEnum(program.difficulty)}`}
+        title={program.title}
+        description={program.description}
+      />
 
-      <section className="mb-8">
-        <h2 className="text-xl font-semibold text-slate-950">Learning Outcomes</h2>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-slate-700">
-          {program.learningOutcomes.map((outcome) => (
-            <li key={outcome}>{outcome}</li>
-          ))}
-        </ul>
-      </section>
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr]">
+        <Panel>
+          <h2 className="section-title">Learning Outcomes</h2>
+          <ul className="mt-4 grid gap-3 text-sm leading-6 text-slate">
+            {program.learningOutcomes.map((outcome) => (
+              <li key={outcome} className="rounded-md border border-slate/20 bg-paper px-3 py-2">
+                {outcome}
+              </li>
+            ))}
+          </ul>
+        </Panel>
 
-      <section>
-        <h2 className="text-xl font-semibold text-slate-950">Cohorts</h2>
+        <Panel>
+          <h2 className="section-title">Program Details</h2>
+          <dl className="mt-4 space-y-4">
+            <div>
+              <dt className="eyebrow">Coach</dt>
+              <dd className="mt-1 text-sm font-semibold text-ink">{program.coach.name}</dd>
+            </div>
+            <div>
+              <dt className="eyebrow">Target Audience</dt>
+              <dd className="mt-1 text-sm leading-6 text-slate">{program.targetAudience}</dd>
+            </div>
+            <div>
+              <dt className="eyebrow">Sessions</dt>
+              <dd className="mt-1 font-mono text-sm text-ink">{program.sessionsCount}</dd>
+            </div>
+          </dl>
+        </Panel>
+      </div>
+
+      <section className="mt-8">
+        <h2 className="section-title">Cohorts</h2>
         {program.cohorts.length === 0 ? (
-          <p className="mt-3 rounded border border-slate-200 p-4 text-slate-700">
-            No cohorts are scheduled for this program yet.
-          </p>
+          <div className="mt-4">
+            <EmptyState title="No cohorts are scheduled for this program yet." />
+          </div>
         ) : (
-          <ul className="mt-3 grid gap-4">
+          <ul className="mt-4 grid gap-5">
             {program.cohorts.map((cohort) => {
               const count = cohort._count.enrollments;
               const canEnroll = isStudent && cohort.status === CohortStatus.OPEN;
 
               return (
-                <li key={cohort.id} className="rounded border border-slate-200 p-5">
-                  <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    <div>
-                      <p className="font-medium text-slate-950">
-                        {formatDate(cohort.startDate)} to {formatDate(cohort.endDate)}
-                      </p>
-                      <p className="mt-1 text-sm text-slate-600">
-                        {cohort.status} · {count}/{cohort.maxParticipants} participants
-                      </p>
+                <li key={cohort.id}>
+                  <Panel>
+                    <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge tone={cohort.status === CohortStatus.OPEN ? "success" : "muted"}>
+                            {cohort.status}
+                          </Badge>
+                          <span className="font-mono text-sm text-slate">
+                            {formatDate(cohort.startDate)} to {formatDate(cohort.endDate)}
+                          </span>
+                        </div>
+                        <p className="mt-2 font-mono text-sm text-ink">
+                          {count} / {cohort.maxParticipants} participants
+                        </p>
+                      </div>
+
+                      {canEnroll ? (
+                        <form action={enrollInCohort}>
+                          <input name="programId" type="hidden" value={program.id} />
+                          <input name="cohortId" type="hidden" value={cohort.id} />
+                          <Button type="submit">Enroll</Button>
+                        </form>
+                      ) : (
+                        <span className="text-sm font-semibold text-slate">
+                          {isStudent ? "Enrollment unavailable" : "Student enrollment only"}
+                        </span>
+                      )}
                     </div>
 
-                    {canEnroll ? (
-                      <form action={enrollInCohort}>
-                        <input name="programId" type="hidden" value={program.id} />
-                        <input name="cohortId" type="hidden" value={cohort.id} />
-                        <button className="rounded bg-slate-950 px-4 py-2 font-medium text-white" type="submit">
-                          Enroll
-                        </button>
-                      </form>
-                    ) : (
-                      <span className="text-sm font-medium text-slate-600">
-                        {isStudent ? "Enrollment unavailable" : "Student enrollment only"}
-                      </span>
-                    )}
-                  </div>
+                    <SessionRail
+                      schedule={{
+                        cohortId: cohort.id,
+                        startDate: cohort.startDate,
+                        endDate: cohort.endDate,
+                        sessions: cohort.sessions,
+                      }}
+                    />
+                  </Panel>
                 </li>
               );
             })}
@@ -119,14 +147,6 @@ export default async function ProgramDetailPage({ params, searchParams }: Progra
       </section>
     </main>
   );
-}
-
-function formatEnum(value: string) {
-  return value
-    .toLowerCase()
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
 }
 
 function formatDate(value: Date) {

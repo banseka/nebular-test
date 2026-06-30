@@ -3,6 +3,9 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth/nextauth";
 import { getStudentEnrollments } from "@/lib/domain/enrollments";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Badge, PageHeader, Panel } from "@/components/ui/design-system";
+import { SessionRail } from "@/components/schedule/SessionRail";
 
 export default async function MyProgramsPage() {
   const session = await getServerSession(authOptions);
@@ -16,23 +19,19 @@ export default async function MyProgramsPage() {
   const enrollments = await getStudentEnrollments(session.user.id);
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-semibold text-slate-950">My Programs</h1>
-        <p className="mt-2 text-slate-700">
-          Your enrolled cohorts and session schedules.
-        </p>
-      </div>
+    <main className="page-shell">
+      <PageHeader
+        eyebrow="Student Manifest"
+        title="My Programs"
+        description="Your enrolled cohorts, participant counts, and session schedules."
+      />
 
       {enrollments.length === 0 ? (
-        <div className="rounded border border-slate-200 p-5">
-          <p className="text-slate-700">You are not enrolled in any cohorts yet.</p>
-          <p className="mt-4">
-            <a className="rounded bg-slate-950 px-4 py-2 font-medium text-white" href="/programs">
-              Browse programs
-            </a>
-          </p>
-        </div>
+        <EmptyState
+          title="You haven't enrolled in any programs yet"
+          description="Browse published programs and choose an open cohort when you are ready."
+          cta={{ label: "Browse programs", href: "/programs" }}
+        />
       ) : (
         <ul className="grid gap-5">
           {enrollments.map((enrollment) => {
@@ -40,29 +39,37 @@ export default async function MyProgramsPage() {
             const program = cohort.program;
 
             return (
-              <li key={enrollment.id} className="rounded border border-slate-200 p-5">
-                <div className="mb-4">
-                  <h2 className="text-xl font-semibold text-slate-950">
-                    <a href={`/programs/${program.id}`}>{program.title}</a>
-                  </h2>
-                  <p className="mt-1 text-sm text-slate-600">
-                    Coach {program.coach.name} · {formatDate(cohort.startDate)} to {formatDate(cohort.endDate)} · {cohort._count.enrollments}/{cohort.maxParticipants} participants
-                  </p>
-                </div>
+              <li key={enrollment.id}>
+                <Panel>
+                  <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                    <div>
+                      <h2 className="font-display text-2xl font-semibold text-ink">
+                        <a className="focus-ring rounded-sm" href={`/programs/${program.id}`}>
+                          {program.title}
+                        </a>
+                      </h2>
+                      <p className="mt-2 text-sm text-slate">Coach {program.coach.name}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge tone="success">{cohort.status}</Badge>
+                      <Badge tone="muted">
+                        {cohort._count.enrollments} / {cohort.maxParticipants}
+                      </Badge>
+                    </div>
+                  </div>
 
-                <h3 className="font-medium text-slate-900">Session schedule</h3>
-                <ol className="mt-3 space-y-3">
-                  {cohort.sessions.map((session) => (
-                    <li key={session.id} className="rounded bg-slate-50 p-3">
-                      <p className="font-medium text-slate-950">
-                        {session.order}. {session.title}
-                      </p>
-                      <p className="mt-1 text-sm text-slate-600">
-                        {formatDateTime(session.dateTime)} · {session.durationMinutes} minutes
-                      </p>
-                    </li>
-                  ))}
-                </ol>
+                  <p className="font-mono text-sm text-slate">
+                    {formatDate(cohort.startDate)} to {formatDate(cohort.endDate)}
+                  </p>
+                  <SessionRail
+                    schedule={{
+                      cohortId: cohort.id,
+                      startDate: cohort.startDate,
+                      endDate: cohort.endDate,
+                      sessions: cohort.sessions,
+                    }}
+                  />
+                </Panel>
               </li>
             );
           })}
@@ -77,15 +84,5 @@ function formatDate(value: Date) {
     month: "short",
     day: "numeric",
     year: "numeric",
-  }).format(value);
-}
-
-function formatDateTime(value: Date) {
-  return new Intl.DateTimeFormat("en", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
   }).format(value);
 }

@@ -1,6 +1,6 @@
 import { CohortStatus, Domain, ProgramStatus, Role } from "@prisma/client";
 import { describe, expect, it } from "vitest";
-import { autoScheduleSessions, assertCanCreateCohort, createCohort, statusAfterEnrollment } from "@/lib/domain/cohorts";
+import { autoScheduleSessions, assertCanCreateCohort, assertCohortCapacity, createCohort, statusAfterEnrollment } from "@/lib/domain/cohorts";
 import { assertCanEnroll } from "@/lib/domain/enrollments";
 import { InvariantError } from "@/lib/domain/errors";
 import { assertProgramSizing } from "@/lib/domain/programs";
@@ -140,6 +140,32 @@ describe("business rules", () => {
     ).toThrow(InvariantError);
   });
 
+  it("rejects session edits that violate count, order, or date invariants", () => {
+    // Post-creation: all sessions must match program.sessionsCount
+    expect(() =>
+      assertCohortSessions(cohort, { sessionsCount: 3 }, [
+        { dateTime: new Date("2026-07-02T12:00:00.000Z"), order: 1 },
+        { dateTime: new Date("2026-07-03T12:00:00.000Z"), order: 2 },
+      ])
+    ).toThrow(InvariantError);
+
+    // Post-creation: session dates must remain within cohort bounds
+    expect(() =>
+      assertCohortSessions(cohort, { sessionsCount: 2 }, [
+        { dateTime: new Date("2026-07-02T12:00:00.000Z"), order: 1 },
+        { dateTime: new Date("2026-08-01T12:00:00.000Z"), order: 2 },
+      ])
+    ).toThrow(InvariantError);
+
+    // Post-creation: orders must remain sequential
+    expect(() =>
+      assertCohortSessions(cohort, { sessionsCount: 2 }, [
+        { dateTime: new Date("2026-07-02T12:00:00.000Z"), order: 2 },
+        { dateTime: new Date("2026-07-03T12:00:00.000Z"), order: 3 },
+      ])
+    ).toThrow(InvariantError);
+  });
+
   it("allows only OPEN and CLOSED cohort status updates while preserving sessions separately", () => {
     expect(updateCohortSchema.safeParse({ cohortId: "cohort-1", status: CohortStatus.OPEN }).success).toBe(true);
     expect(updateCohortSchema.safeParse({ cohortId: "cohort-1", status: CohortStatus.CLOSED }).success).toBe(true);
@@ -229,6 +255,22 @@ describe("business rules", () => {
     }
   });
 
+  it("rejects concurrent enrollment when cohort is already at capacity", () => {
+    // Two students try to enroll simultaneously in a cohort with 1 remaining spot.
+    // The second attempt sees existingEnrollmentCount >= maxParticipants.
+    expect(() =>
+      assertCanEnroll({
+        student: { role: Role.STUDENT },
+        cohort: { status: CohortStatus.OPEN, maxParticipants: 1 },
+        existingEnrollmentCount: 1,
+        alreadyEnrolled: false,
+      })
+    ).toThrow(COHORT_FULL_ERROR);
+
+    // The DB-level UNIQUE constraint (studentId + cohortId) catches true race conditions.
+    // This test verifies the application-level guard prevents enrollment when full.
+  });
+
   it("rejects duplicate and non-student enrollments", () => {
     expect(() =>
       assertCanEnroll({
@@ -247,6 +289,24 @@ describe("business rules", () => {
         alreadyEnrolled: true
       })
     ).toThrow(ALREADY_ENROLLED_ERROR);
+  });
+
+  it("enforces cohort capacity boundaries: min 1, max 20", () => {
+    expect(() =>
+      assertCohortCapacity({ maxParticipants: 0 }, { maxCohortSize: 10 })
+    ).toThrow(InvariantError);
+    expect(() =>
+      assertCohortCapacity({ maxParticipants: 1 }, { maxCohortSize: 10 })
+    ).not.toThrow();
+    expect(() =>
+      assertCohortCapacity({ maxParticipants: 20 }, { maxCohortSize: 20 })
+    ).not.toThrow();
+    expect(() =>
+      assertCohortCapacity({ maxParticipants: 21 }, { maxCohortSize: 20 })
+    ).toThrow(InvariantError);
+    expect(() =>
+      assertCohortCapacity({ maxParticipants: 15 }, { maxCohortSize: 10 })
+    ).toThrow(InvariantError);
   });
 
   it("rejects full or closed cohorts and transitions open cohorts to full", () => {

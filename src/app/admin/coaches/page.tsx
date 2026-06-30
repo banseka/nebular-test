@@ -1,32 +1,41 @@
-import { prisma } from "@/lib/db/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/nextauth";
 import { redirect } from "next/navigation";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { getAdminCoaches } from "@/lib/domain/users";
+import { ButtonLink, PageHeader, Panel } from "@/components/ui/design-system";
 
 export default async function CoachesListPage() {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "ADMIN") {
-    redirect("/signin");
+    redirect("/auth/signin");
   }
 
-  const coaches = await prisma.user.findMany({
-    where: { role: "COACH" },
-    select: { id: true, name: true, email: true },
-  });
+  const coaches = await getAdminCoaches();
 
   return (
-    <div>
-      <h1>Coaches</h1>
-      <a href="/admin/coaches/new">Create Coach</a>
+    <main className="page-shell">
+      <PageHeader
+        eyebrow="Admin"
+        title="Coaches"
+        description="Review coach accounts created for Nebula programs."
+        action={<ButtonLink href="/admin/coaches/new">Create Coach</ButtonLink>}
+      />
+
       {coaches.length === 0 ? (
-        <p>No coaches yet.</p>
+        <EmptyState title="No coaches yet" />
       ) : (
-        <ul>
-          {coaches.map((c) => (
-            <li key={c.id}>{c.name} ({c.email})</li>
-          ))}
-        </ul>
+        <Panel>
+          <ul className="divide-y divide-slate/15">
+            {coaches.map((coach) => (
+              <li key={coach.id} className="flex flex-col gap-1 py-3 md:flex-row md:items-center md:justify-between">
+                <span className="font-semibold text-ink">{coach.name}</span>
+                <span className="font-mono text-sm text-slate">{coach.email}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
-    </div>
+    </main>
   );
 }

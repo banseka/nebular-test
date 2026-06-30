@@ -9,6 +9,8 @@ import {
   archiveProgramAction,
 } from "@/app/coach/programs/[id]/actions";
 import type { UpdateProgramState } from "@/app/coach/programs/[id]/actions";
+import { InlineError } from "@/components/ui/InlineError";
+import { Badge, Button, ButtonLink, Field, Panel, Select, TextArea, TextInput } from "@/components/ui/design-system";
 
 interface ProgramData {
   id: string;
@@ -132,68 +134,70 @@ export default function EditProgramForm({ program }: { program: ProgramData }) {
   }
 
   return (
-    <div>
-      <h1>Edit Program</h1>
-      <p>Status: <strong>{program.status}</strong></p>
+    <Panel>
+      <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 className="section-title">Edit Program</h2>
+          <p className="mt-2 text-sm text-slate">Status: <Badge tone={program.status === "PUBLISHED" ? "success" : "muted"}>{program.status}</Badge></p>
+        </div>
+        <ButtonLink href="/coach/programs" variant="secondary">Back to programs</ButtonLink>
+      </div>
 
       {state && "cohortWarning" in state && state.cohortWarning && (
-        <p style={{ color: "orange" }}>
+        <p className="mb-4 rounded-md border border-signal/40 bg-signal/15 p-3 text-sm font-semibold text-ink">
           Warning: Changing sessionsCount will not affect existing cohorts. Only new cohorts will use the new count.
         </p>
       )}
 
-      {state && "error" in state && <p style={{ color: "red" }}>{state.error}</p>}
+      {state && "error" in state && <InlineError message={state.error} />}
 
-      <form ref={formRef} onSubmit={handleSave}>
-        <div>
-          <label htmlFor="title">Title</label>
-          <input id="title" name="title" type="text" defaultValue={program.title} required maxLength={200} />
-        </div>
+      <form ref={formRef} onSubmit={handleSave} className="space-y-5">
+        <Field label="Title" htmlFor="title">
+          <TextInput id="title" name="title" type="text" defaultValue={program.title} required maxLength={200} />
+        </Field>
 
-        <div>
-          <label htmlFor="description">Description</label>
-          <textarea id="description" name="description" defaultValue={program.description} required maxLength={2000} />
-        </div>
+        <Field label="Description" htmlFor="description">
+          <TextArea id="description" name="description" defaultValue={program.description} required maxLength={2000} />
+        </Field>
 
-        <div>
-          <label htmlFor="domain">Domain</label>
-          <select id="domain" name="domain" defaultValue={program.domain} required>
+        <div className="grid gap-4 md:grid-cols-2">
+        <Field label="Domain" htmlFor="domain">
+          <Select id="domain" name="domain" defaultValue={program.domain} required>
             {DOMAINS.map((d) => <option key={d} value={d}>{d.replace(/_/g, " ")}</option>)}
-          </select>
-        </div>
+          </Select>
+        </Field>
 
-        <div>
-          <label htmlFor="targetAudience">Target Audience</label>
-          <input id="targetAudience" name="targetAudience" type="text" defaultValue={program.targetAudience} required maxLength={500} />
-        </div>
-
-        <div>
-          <label htmlFor="difficulty">Difficulty</label>
-          <select id="difficulty" name="difficulty" defaultValue={program.difficulty} required>
+        <Field label="Difficulty" htmlFor="difficulty">
+          <Select id="difficulty" name="difficulty" defaultValue={program.difficulty} required>
             {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
+          </Select>
+        </Field>
         </div>
 
-        <div>
-          <label htmlFor="sessionsCount">Number of Sessions (2-4)</label>
-          <input id="sessionsCount" name="sessionsCount" type="number" defaultValue={program.sessionsCount} min={2} max={4} required />
+        <Field label="Target audience" htmlFor="targetAudience">
+          <TextInput id="targetAudience" name="targetAudience" type="text" defaultValue={program.targetAudience} required maxLength={500} />
+        </Field>
+
+        <div className="grid gap-4 md:grid-cols-3">
+        <Field label="Sessions" htmlFor="sessionsCount">
+          <TextInput id="sessionsCount" name="sessionsCount" type="number" defaultValue={program.sessionsCount} min={2} max={4} required />
+        </Field>
+
+        <Field label="Recommended size" htmlFor="recommendedCohortSize">
+          <TextInput id="recommendedCohortSize" name="recommendedCohortSize" type="number" defaultValue={program.recommendedCohortSize} min={1} />
+        </Field>
+
+        <Field label="Max size" htmlFor="maxCohortSize">
+          <TextInput id="maxCohortSize" name="maxCohortSize" type="number" defaultValue={program.maxCohortSize} min={1} max={20} required />
+        </Field>
         </div>
 
-        <div>
-          <label htmlFor="recommendedCohortSize">Recommended Cohort Size</label>
-          <input id="recommendedCohortSize" name="recommendedCohortSize" type="number" defaultValue={program.recommendedCohortSize} min={1} />
-        </div>
-
-        <div>
-          <label htmlFor="maxCohortSize">Max Cohort Size (1-20)</label>
-          <input id="maxCohortSize" name="maxCohortSize" type="number" defaultValue={program.maxCohortSize} min={1} max={20} required />
-        </div>
-
-        <fieldset>
-          <legend>Learning Outcomes</legend>
+        <fieldset className="rounded-lg border border-slate/20 p-4">
+          <legend className="px-2 font-semibold text-ink">Learning Outcomes</legend>
+          <div className="space-y-3">
           {outcomes.map((o, i) => (
-            <div key={i}>
-              <input
+            <div key={i} className="flex gap-2">
+              <TextInput
                 type="text"
                 value={o}
                 onChange={(e) => updateOutcome(i, e.target.value)}
@@ -201,37 +205,36 @@ export default function EditProgramForm({ program }: { program: ProgramData }) {
                 required
               />
               {outcomes.length > 1 && (
-                <button type="button" onClick={() => removeOutcome(i)}>Remove</button>
+                <Button type="button" variant="secondary" onClick={() => removeOutcome(i)}>Remove</Button>
               )}
             </div>
           ))}
-          <button type="button" onClick={addOutcome}>Add Outcome</button>
+          </div>
+          <Button type="button" variant="secondary" className="mt-3" onClick={addOutcome}>Add Outcome</Button>
         </fieldset>
 
-        <button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending}>
           {pending ? "Saving..." : "Save Changes"}
-        </button>
+        </Button>
       </form>
 
-      <div style={{ marginTop: "1rem" }}>
+      <div className="mt-5 flex flex-wrap gap-3">
         {program.status === "DRAFT" && (
-          <button type="button" disabled={pending} onClick={handlePublish}>
+          <Button type="button" disabled={pending} onClick={handlePublish}>
             Publish Program
-          </button>
+          </Button>
         )}
         {program.status === "PUBLISHED" && (
           <>
-            <button type="button" disabled={pending} onClick={handleUnpublish}>
+            <Button type="button" variant="secondary" disabled={pending} onClick={handleUnpublish}>
               Unpublish (Return to Draft)
-            </button>
-            <button type="button" disabled={pending} onClick={handleArchive} style={{ marginLeft: "0.5rem" }}>
+            </Button>
+            <Button type="button" variant="danger" disabled={pending} onClick={handleArchive}>
               Archive Program
-            </button>
+            </Button>
           </>
         )}
       </div>
-
-      <p><a href="/coach/programs">Back to programs</a></p>
-    </div>
+    </Panel>
   );
 }

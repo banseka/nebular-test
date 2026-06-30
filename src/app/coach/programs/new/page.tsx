@@ -4,6 +4,8 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createProgramAction } from "@/app/coach/programs/new/actions";
 import type { CreateProgramState } from "@/app/coach/programs/new/actions";
+import { InlineError } from "@/components/ui/InlineError";
+import { Button, ButtonLink, Field, PageHeader, Panel, Select, TextArea, TextInput } from "@/components/ui/design-system";
 
 const DOMAINS = [
   "FINANCE", "CONSULTING", "DATA", "PRODUCT",
@@ -21,7 +23,7 @@ export default function NewProgramPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    outcomes.forEach((o) => formData.append("learningOutcomes", o));
+    outcomes.forEach((outcome) => formData.append("learningOutcomes", outcome));
     setPending(true);
     setState(null);
 
@@ -39,91 +41,103 @@ export default function NewProgramPage() {
     setOutcomes([...outcomes, ""]);
   }
 
-  function removeOutcome(i: number) {
-    setOutcomes(outcomes.filter((_, idx) => idx !== i));
+  function removeOutcome(index: number) {
+    setOutcomes(outcomes.filter((_, current) => current !== index));
   }
 
-  function updateOutcome(i: number, value: string) {
+  function updateOutcome(index: number, value: string) {
     const next = [...outcomes];
-    next[i] = value;
+    next[index] = value;
     setOutcomes(next);
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h1>Create Program</h1>
+    <main className="page-shell">
+      <PageHeader
+        eyebrow="Coach Workspace"
+        title="Create Program"
+        description="Draft a program with clear sizing, outcomes, and session count before opening cohorts."
+        action={<ButtonLink href="/coach/programs" variant="secondary">Back to programs</ButtonLink>}
+      />
 
-      {state && "error" in state && <p style={{ color: "red" }}>{state.error}</p>}
+      <Panel>
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {state && "error" in state && <InlineError message={state.error} />}
 
-      <div>
-        <label htmlFor="title">Title</label>
-        <input id="title" name="title" type="text" required maxLength={200} />
-      </div>
+          <Field label="Title" htmlFor="title">
+            <TextInput id="title" name="title" type="text" required maxLength={200} />
+          </Field>
 
-      <div>
-        <label htmlFor="description">Description</label>
-        <textarea id="description" name="description" required maxLength={2000} />
-      </div>
+          <Field label="Description" htmlFor="description">
+            <TextArea id="description" name="description" required maxLength={2000} />
+          </Field>
 
-      <div>
-        <label htmlFor="domain">Domain</label>
-        <select id="domain" name="domain" required>
-          <option value="">Select a domain</option>
-          {DOMAINS.map((d) => <option key={d} value={d}>{d.replace(/_/g, " ")}</option>)}
-        </select>
-      </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Domain" htmlFor="domain">
+              <Select id="domain" name="domain" required>
+                <option value="">Select a domain</option>
+                {DOMAINS.map((domain) => (
+                  <option key={domain} value={domain}>{domain.replace(/_/g, " ")}</option>
+                ))}
+              </Select>
+            </Field>
 
-      <div>
-        <label htmlFor="targetAudience">Target Audience</label>
-        <input id="targetAudience" name="targetAudience" type="text" required maxLength={500} />
-      </div>
-
-      <div>
-        <label htmlFor="difficulty">Difficulty</label>
-        <select id="difficulty" name="difficulty" required>
-          <option value="">Select difficulty</option>
-          {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
-        </select>
-      </div>
-
-      <div>
-        <label htmlFor="sessionsCount">Number of Sessions (2-4)</label>
-        <input id="sessionsCount" name="sessionsCount" type="number" min={2} max={4} required />
-      </div>
-
-      <div>
-        <label htmlFor="recommendedCohortSize">Recommended Cohort Size</label>
-        <input id="recommendedCohortSize" name="recommendedCohortSize" type="number" min={1} defaultValue={3} />
-      </div>
-
-      <div>
-        <label htmlFor="maxCohortSize">Max Cohort Size (1-20)</label>
-        <input id="maxCohortSize" name="maxCohortSize" type="number" min={1} max={20} required />
-      </div>
-
-      <fieldset>
-        <legend>Learning Outcomes</legend>
-        {outcomes.map((o, i) => (
-          <div key={i}>
-            <input
-              type="text"
-              value={o}
-              onChange={(e) => updateOutcome(i, e.target.value)}
-              placeholder={`Outcome ${i + 1}`}
-            />
-            {outcomes.length > 1 && (
-              <button type="button" onClick={() => removeOutcome(i)}>Remove</button>
-            )}
+            <Field label="Difficulty" htmlFor="difficulty">
+              <Select id="difficulty" name="difficulty" required>
+                <option value="">Select difficulty</option>
+                {DIFFICULTIES.map((difficulty) => (
+                  <option key={difficulty} value={difficulty}>{difficulty}</option>
+                ))}
+              </Select>
+            </Field>
           </div>
-        ))}
-        <button type="button" onClick={addOutcome}>Add Outcome</button>
-      </fieldset>
 
-      <button type="submit" disabled={pending}>
-        {pending ? "Creating..." : "Create Program"}
-      </button>
+          <Field label="Target audience" htmlFor="targetAudience">
+            <TextInput id="targetAudience" name="targetAudience" type="text" required maxLength={500} />
+          </Field>
 
-      <p><a href="/coach/programs">Back to programs</a></p>
-    </form>
+          <div className="grid gap-4 md:grid-cols-3">
+            <Field label="Sessions" htmlFor="sessionsCount">
+              <TextInput id="sessionsCount" name="sessionsCount" type="number" min={2} max={4} required />
+            </Field>
+            <Field label="Recommended size" htmlFor="recommendedCohortSize">
+              <TextInput id="recommendedCohortSize" name="recommendedCohortSize" type="number" min={1} defaultValue={3} />
+            </Field>
+            <Field label="Max size" htmlFor="maxCohortSize">
+              <TextInput id="maxCohortSize" name="maxCohortSize" type="number" min={1} max={20} required />
+            </Field>
+          </div>
+
+          <fieldset className="rounded-lg border border-slate/20 p-4">
+            <legend className="px-2 font-semibold text-ink">Learning Outcomes</legend>
+            <div className="space-y-3">
+              {outcomes.map((outcome, index) => (
+                <div key={index} className="flex gap-2">
+                  <TextInput
+                    type="text"
+                    value={outcome}
+                    onChange={(event) => updateOutcome(index, event.target.value)}
+                    placeholder={`Outcome ${index + 1}`}
+                    required
+                  />
+                  {outcomes.length > 1 && (
+                    <Button type="button" variant="secondary" onClick={() => removeOutcome(index)}>
+                      Remove
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <Button type="button" variant="secondary" className="mt-3" onClick={addOutcome}>
+              Add Outcome
+            </Button>
+          </fieldset>
+
+          <Button type="submit" disabled={pending}>
+            {pending ? "Creating..." : "Create Program"}
+          </Button>
+        </form>
+      </Panel>
+    </main>
   );
 }

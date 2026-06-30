@@ -4,6 +4,8 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { updateCohortStatusAction, type UpdateCohortStatusState } from "@/app/coach/cohorts/[id]/actions";
 import { autoScheduleAction, updateSessionsAction, type UpdateSessionsState } from "./actions";
+import { InlineError } from "@/components/ui/InlineError";
+import { Button, Field, Panel, TextArea, TextInput } from "@/components/ui/design-system";
 
 type EditableSession = {
   id: string;
@@ -99,39 +101,38 @@ export default function EditCohortSessionsForm({ cohort }: { cohort: CohortData 
   }
 
   return (
-    <div>
-      <h1>Edit Cohort</h1>
-      <p>
-        <a href={`/coach/programs/${cohort.program.id}`}>{cohort.program.title}</a>
-      </p>
-      <p>
-        {cohort.startDate.toLocaleDateString()} to {cohort.endDate.toLocaleDateString()} &mdash; max {cohort.maxParticipants}
-      </p>
-      <p>Status: <strong>{cohort.status}</strong></p>
+    <Panel>
+      {statusState?.ok && (
+        <p className="mb-4 rounded-md border border-moss/30 bg-moss/10 px-3 py-2 text-sm font-semibold text-moss">
+          Cohort status updated.
+        </p>
+      )}
+      {statusState && "error" in statusState && <InlineError message={statusState.error} />}
 
-      {statusState?.ok && <p style={{ color: "green" }}>Cohort status updated.</p>}
-      {statusState && "error" in statusState && <p style={{ color: "red" }}>{statusState.error}</p>}
-
-      <div>
-        <button type="button" disabled={pending || cohort.status === "OPEN"} onClick={() => updateStatus("OPEN")}>
+      <div className="mb-6 flex flex-wrap gap-3">
+        <Button type="button" disabled={pending || cohort.status === "OPEN"} onClick={() => updateStatus("OPEN")}>
           Open
-        </button>
-        <button type="button" disabled={pending || cohort.status === "CLOSED"} onClick={() => updateStatus("CLOSED")}>
+        </Button>
+        <Button type="button" variant="secondary" disabled={pending || cohort.status === "CLOSED"} onClick={() => updateStatus("CLOSED")}>
           Close
-        </button>
+        </Button>
       </div>
 
-      <form onSubmit={saveSessions}>
-        {sessionState?.ok && <p style={{ color: "green" }}>Sessions saved.</p>}
-        {sessionState && "error" in sessionState && <p style={{ color: "red" }}>{sessionState.error}</p>}
+      <form onSubmit={saveSessions} className="space-y-5">
+        {sessionState?.ok && (
+          <p className="rounded-md border border-moss/30 bg-moss/10 px-3 py-2 text-sm font-semibold text-moss">
+            Sessions saved.
+          </p>
+        )}
+        {sessionState && "error" in sessionState && <InlineError message={sessionState.error} />}
 
         {sessions.map((session, index) => (
-          <fieldset key={session.id}>
-            <legend>Session {session.order}</legend>
+          <fieldset key={session.id} className="rounded-lg border border-slate/20 p-4">
+            <legend className="px-2 font-mono text-sm font-semibold text-slate">Session {session.order}</legend>
 
-            <div>
-              <label htmlFor={`title-${session.id}`}>Title</label>
-              <input
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field label="Title" htmlFor={`title-${session.id}`}>
+                <TextInput
                 id={`title-${session.id}`}
                 type="text"
                 value={session.title}
@@ -139,65 +140,65 @@ export default function EditCohortSessionsForm({ cohort }: { cohort: CohortData 
                 onChange={(event) => updateSession(index, { title: event.target.value })}
                 required
               />
-            </div>
+              </Field>
 
-            <div>
-              <label htmlFor={`description-${session.id}`}>Description</label>
-              <textarea
+              <Field label="Date and time" htmlFor={`dateTime-${session.id}`}>
+                <TextInput
+                  id={`dateTime-${session.id}`}
+                  type="datetime-local"
+                  value={session.dateTime}
+                  onChange={(event) => updateSession(index, { dateTime: event.target.value })}
+                  required
+                />
+              </Field>
+
+              <Field label="Description" htmlFor={`description-${session.id}`}>
+                <TextArea
                 id={`description-${session.id}`}
                 value={session.description}
                 maxLength={2000}
                 onChange={(event) => updateSession(index, { description: event.target.value })}
               />
-            </div>
+              </Field>
 
-            <div>
-              <label htmlFor={`dateTime-${session.id}`}>Date and time</label>
-              <input
-                id={`dateTime-${session.id}`}
-                type="datetime-local"
-                value={session.dateTime}
-                onChange={(event) => updateSession(index, { dateTime: event.target.value })}
-                required
-              />
-            </div>
-
-            <div>
-              <label htmlFor={`duration-${session.id}`}>Duration minutes</label>
-              <input
-                id={`duration-${session.id}`}
-                type="number"
-                min={1}
-                max={480}
-                value={session.durationMinutes}
-                onChange={(event) => updateSession(index, { durationMinutes: Number(event.target.value) })}
-                required
-              />
-            </div>
-
-            <div>
-              <label htmlFor={`order-${session.id}`}>Order</label>
-              <input
-                id={`order-${session.id}`}
-                type="number"
-                min={1}
-                max={sessions.length}
-                value={session.order}
-                onChange={(event) => updateSession(index, { order: Number(event.target.value) })}
-                required
-              />
+              <div className="grid grid-cols-2 gap-4">
+                <Field label="Duration" htmlFor={`duration-${session.id}`}>
+                  <TextInput
+                    id={`duration-${session.id}`}
+                    type="number"
+                    min={1}
+                    max={480}
+                    value={session.durationMinutes}
+                    onChange={(event) => updateSession(index, { durationMinutes: Number(event.target.value) })}
+                    required
+                  />
+                </Field>
+                <Field label="Order" htmlFor={`order-${session.id}`}>
+                  <TextInput
+                    id={`order-${session.id}`}
+                    type="number"
+                    min={1}
+                    max={sessions.length}
+                    value={session.order}
+                    onChange={(event) => updateSession(index, { order: Number(event.target.value) })}
+                    required
+                  />
+                </Field>
+              </div>
             </div>
           </fieldset>
         ))}
 
-        <button type="button" disabled={pending} onClick={applyAutoSchedule}>
+        <div className="flex flex-wrap gap-3">
+          <Button type="button" variant="secondary" disabled={pending} onClick={applyAutoSchedule}>
           Auto-schedule
-        </button>
-        <button type="submit" disabled={pending}>
+          </Button>
+          <Button type="submit" disabled={pending}>
           {pending ? "Saving..." : "Save Sessions"}
-        </button>
+          </Button>
+        </div>
       </form>
-    </div>
+    </Panel>
   );
 }
 

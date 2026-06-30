@@ -3,13 +3,61 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+  --font-display: Fraunces, Georgia, serif;
+  --font-body: Inter, "IBM Plex Sans", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, monospace;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  background: #FAF8F4;
+}
+
 body {
   margin: 0;
+  min-height: 100vh;
+  background: #FAF8F4;
+  color: #14213D;
+  font-family: var(--font-body);
+  letter-spacing: 0;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid #E8A33D;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: #E8A33D;
+  color: #14213D;
+}
+
+@layer components {
+  .page-shell {
+    @apply mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8;
+  }
+
+  .page-title {
+    @apply font-display text-3xl font-semibold leading-tight text-ink sm:text-4xl;
+  }
+
+  .section-title {
+    @apply font-display text-2xl font-semibold leading-tight text-ink;
+  }
+
+  .eyebrow {
+    @apply font-mono text-xs font-semibold uppercase tracking-normal text-slate;
+  }
+
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-paper;
+  }
 }

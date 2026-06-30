@@ -5,6 +5,8 @@ import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { signup } from "@/app/auth/signup/actions";
 import type { SignupState } from "@/app/auth/signup/actions";
+import { InlineError } from "@/components/ui/InlineError";
+import { Button, Field, Panel, TextInput } from "@/components/ui/design-system";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -40,33 +42,61 @@ export default function SignupPage() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h1>Sign Up</h1>
+    <main className="flex min-h-screen items-center justify-center bg-paper px-4 py-10">
+      <Panel className="w-full max-w-md">
+        <p className="eyebrow mb-2">Student access</p>
+        <h1 className="page-title">Sign up</h1>
+        <p className="mt-2 text-sm leading-6 text-slate">
+          Create your Nebula account
+        </p>
 
-      {state && "error" in state && <p style={{ color: "red" }}>{state.error}</p>}
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          {state && "error" in state && <InlineError message={state.error} />}
 
-      <div>
-        <label htmlFor="name">Name</label>
-        <input id="name" name="name" type="text" required />
-      </div>
+          <Field label="Name" htmlFor="name">
+            <TextInput
+              id="name"
+              name="name"
+              type="text"
+              required
+            />
+          </Field>
 
-      <div>
-        <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" required />
-      </div>
+          <Field label="Email" htmlFor="email">
+            <TextInput
+              id="email"
+              name="email"
+              type="email"
+              required
+            />
+          </Field>
 
-      <div>
-        <label htmlFor="password">Password</label>
-        <input id="password" name="password" type="password" required minLength={8} />
-      </div>
+          <Field label="Password" htmlFor="password" hint="Use at least 8 characters.">
+            <TextInput
+              id="password"
+              name="password"
+              type="password"
+              required
+              minLength={8}
+            />
+          </Field>
 
-      <button type="submit" disabled={pending}>
-        {pending ? "Signing up..." : "Sign Up"}
-      </button>
+          <Button
+            type="submit"
+            disabled={pending}
+            className="w-full"
+          >
+            {pending ? "Signing up..." : "Sign up"}
+          </Button>
+        </form>
 
-      <p>
-        Already have an account? <a href="/auth/signin">Sign in</a>
-      </p>
-    </form>
+        <p className="mt-4 text-center text-sm text-slate">
+          Already have an account?{" "}
+          <a href="/auth/signin" className="focus-ring rounded-sm font-semibold text-ink underline decoration-signal decoration-2 underline-offset-4">
+            Sign in
+          </a>
+        </p>
+      </Panel>
+    </main>
   );
 }

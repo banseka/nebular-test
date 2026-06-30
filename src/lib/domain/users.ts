@@ -66,3 +66,11 @@ export function assertCanCreatePrivilegedAccount(
     return;
   }
 }
+
+export async function getAdminCoaches() {
+  return prisma.user.findMany({
+    where: { role: Role.COACH },
+    select: { id: true, name: true, email: true },
+    orderBy: { name: "asc" },
+  });
+}

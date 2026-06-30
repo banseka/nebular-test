@@ -2,6 +2,8 @@ import { getServerSession } from "next-auth";
 import { notFound, redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth/nextauth";
 import { getCohortById, requireCohortOwner } from "@/lib/domain/cohorts";
+import { ButtonLink, PageHeader, Panel } from "@/components/ui/design-system";
+import { SessionRail } from "@/components/schedule/SessionRail";
 import EditCohortSessionsForm from "./EditCohortSessionsForm";
 
 interface Props {
@@ -25,5 +27,36 @@ export default async function EditCohortPage({ params }: Props) {
     notFound();
   }
 
-  return <EditCohortSessionsForm cohort={cohort} />;
+  return (
+    <main className="page-shell">
+      <PageHeader
+        eyebrow="Coach Cohort"
+        title={cohort.program.title}
+        description={`${formatDate(cohort.startDate)} to ${formatDate(cohort.endDate)} / max ${cohort.maxParticipants} participants / status ${cohort.status}`}
+        action={<ButtonLink href={`/coach/programs/${cohort.program.id}`} variant="secondary">Back to program</ButtonLink>}
+      />
+
+      <Panel className="mb-6">
+        <h2 className="section-title">Session Rail</h2>
+        <SessionRail
+          schedule={{
+            cohortId: cohort.id,
+            startDate: cohort.startDate,
+            endDate: cohort.endDate,
+            sessions: cohort.sessions,
+          }}
+        />
+      </Panel>
+
+      <EditCohortSessionsForm cohort={cohort} />
+    </main>
+  );
+}
+
+function formatDate(value: Date) {
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(value);
 }

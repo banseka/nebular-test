@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { InlineError } from "@/components/ui/InlineError";
+import { Button, Field, Panel, TextInput } from "@/components/ui/design-system";
 
 export default function SigninPage() {
   const router = useRouter();
@@ -48,28 +50,51 @@ export default function SigninPage() {
   }
 
   return (
-    <form action={handleSubmit}>
-      <h1>Sign In</h1>
+    <main className="flex min-h-screen items-center justify-center bg-paper px-4 py-10">
+      <Panel className="w-full max-w-md">
+        <p className="eyebrow mb-2">Nebula</p>
+        <h1 className="page-title">Sign in</h1>
+        <p className="mt-2 text-sm leading-6 text-slate">
+          Welcome back to Nebula
+        </p>
 
-      {error && <p style={{ color: "red" }}>{error}</p>}
+        <form action={handleSubmit} className="mt-6 space-y-4">
+          {error && <InlineError message={error} />}
 
-      <div>
-        <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" required />
-      </div>
+          <Field label="Email" htmlFor="email">
+            <TextInput
+              id="email"
+              name="email"
+              type="email"
+              required
+            />
+          </Field>
 
-      <div>
-        <label htmlFor="password">Password</label>
-        <input id="password" name="password" type="password" required />
-      </div>
+          <Field label="Password" htmlFor="password">
+            <TextInput
+              id="password"
+              name="password"
+              type="password"
+              required
+            />
+          </Field>
 
-      <button type="submit" disabled={pending}>
-        {pending ? "Signing in..." : "Sign In"}
-      </button>
+          <Button
+            type="submit"
+            disabled={pending}
+            className="w-full"
+          >
+            {pending ? "Signing in..." : "Sign in"}
+          </Button>
+        </form>
 
-      <p>
-        No account? <a href="/auth/signup">Sign up</a>
-      </p>
-    </form>
+        <p className="mt-4 text-center text-sm text-slate">
+          No account?{" "}
+          <a href="/auth/signup" className="focus-ring rounded-sm font-semibold text-ink underline decoration-signal decoration-2 underline-offset-4">
+            Sign up
+          </a>
+        </p>
+      </Panel>
+    </main>
   );
 }

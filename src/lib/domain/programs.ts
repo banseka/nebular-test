@@ -132,6 +132,16 @@ export async function getPublishedProgramDetail(programId: string) {
           endDate: true,
           maxParticipants: true,
           status: true,
+          sessions: {
+            select: {
+              id: true,
+              title: true,
+              dateTime: true,
+              durationMinutes: true,
+              order: true,
+            },
+            orderBy: { order: "asc" },
+          },
           _count: { select: { enrollments: true } },
         },
         orderBy: { startDate: "asc" },
