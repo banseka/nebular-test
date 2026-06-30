@@ -12,9 +12,9 @@ interface EmptyStateProps {
 export function EmptyState({ title, description, cta }: EmptyStateProps) {
   return (
     <Panel className="flex flex-col items-center justify-center py-12 text-center">
-      <p className="font-display text-xl font-semibold text-ink">{title}</p>
+      <p className="font-sans text-xl font-bold text-ink">{title}</p>
       {description && (
-        <p className="mt-2 max-w-md text-sm leading-6 text-slate">{description}</p>
+        <p className="mt-2 max-w-md text-sm leading-6 text-graphite">{description}</p>
       )}
       {cta && (
         <ButtonLink href={cta.href} className="mt-4">

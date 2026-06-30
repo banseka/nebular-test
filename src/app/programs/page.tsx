@@ -83,12 +83,12 @@ export default async function ProgramsPage({ searchParams }: ProgramsPageProps) 
                       <Badge>{formatEnum(program.domain)}</Badge>
                       <Badge tone="muted">{formatEnum(program.difficulty)}</Badge>
                     </div>
-                    <h2 className="font-display text-2xl font-semibold text-ink">
+                    <h2 className="font-sans text-2xl font-bold tracking-tight text-ink">
                       <a className="focus-ring rounded-sm" href={`/programs/${program.id}`}>
                         {program.title}
                       </a>
                     </h2>
-                    <p className="mt-2 max-w-3xl text-sm leading-6 text-slate">{program.description}</p>
+                    <p className="mt-2 max-w-3xl text-sm leading-6 text-graphite">{program.description}</p>
                     <p className="mt-3 text-sm font-semibold text-ink">Coach {program.coach.name}</p>
                   </div>
                   <ButtonLink href={`/programs/${program.id}`}>View</ButtonLink>

@@ -5,20 +5,21 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#14213D",
-        paper: "#FAF8F4",
-        signal: "#E8A33D",
-        slate: "#5B6472",
-        moss: "#4F7A5B",
-        rust: "#B3492F",
+        canvas: "#F5F5F4",
+        surface: "#FFFFFF",
+        ink: "#111827",
+        graphite: "#6B7280",
+        accent: "#0D9488",
+        success: "#16A34A",
+        danger: "#DC2626",
       },
       fontFamily: {
-        display: ["var(--font-display)", "Fraunces", "Georgia", "serif"],
-        sans: ["var(--font-body)", "Inter", "IBM Plex Sans", "Arial", "sans-serif"],
+        display: ["var(--font-sans)", "Geist", "General Sans", "sans-serif"],
+        sans: ["var(--font-sans)", "Geist", "General Sans", "sans-serif"],
         mono: ["var(--font-mono)", "IBM Plex Mono", "Consolas", "monospace"],
       },
       boxShadow: {
-        focus: "0 0 0 3px rgba(232, 163, 61, 0.35)",
+        focus: "0 0 0 3px rgba(13, 148, 136, 0.35)",
       },
     }
   },

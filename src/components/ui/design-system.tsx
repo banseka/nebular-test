@@ -16,11 +16,11 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-col gap-4 border-b border-slate/20 pb-6 md:flex-row md:items-end md:justify-between">
+    <div className="mb-8 flex flex-col gap-4 border-b border-graphite/20 pb-6 md:flex-row md:items-end md:justify-between">
       <div>
         {eyebrow ? <p className="eyebrow mb-2">{eyebrow}</p> : null}
         <h1 className="page-title">{title}</h1>
-        {description ? <p className="mt-2 max-w-2xl text-sm leading-6 text-slate">{description}</p> : null}
+        {description ? <p className="mt-2 max-w-2xl text-sm leading-6 text-graphite">{description}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>
@@ -35,7 +35,7 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={cn("rounded-lg border border-slate/20 bg-paper p-5", className)}>
+    <section className={cn("rounded-lg border border-graphite/20 bg-surface p-5", className)}>
       {children}
     </section>
   );
@@ -105,7 +105,7 @@ export function Field({
         {label}
       </label>
       {children}
-      {hint ? <p className="text-xs leading-5 text-slate">{hint}</p> : null}
+      {hint ? <p className="text-xs leading-5 text-graphite">{hint}</p> : null}
     </div>
   );
 }
@@ -114,11 +114,11 @@ export function Badge({ children, tone = "default" }: { children: ReactNode; ton
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-normal",
-        tone === "success" && "border-moss/30 bg-moss/10 text-moss",
-        tone === "warning" && "border-signal/40 bg-signal/15 text-ink",
-        tone === "danger" && "border-rust/30 bg-rust/10 text-rust",
-        tone === "muted" && "border-slate/25 bg-slate/10 text-slate",
+        "inline-flex items-center rounded-full border px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-wider",
+        tone === "success" && "border-success/30 bg-success/10 text-success",
+        tone === "warning" && "border-accent/40 bg-accent/15 text-ink",
+        tone === "danger" && "border-danger/30 bg-danger/10 text-danger",
+        tone === "muted" && "border-graphite/25 bg-graphite/10 text-graphite",
         tone === "default" && "border-ink/20 bg-ink/5 text-ink",
       )}
     >
@@ -128,13 +128,13 @@ export function Badge({ children, tone = "default" }: { children: ReactNode; ton
 }
 
 export const inputClass =
-  "w-full rounded-md border border-slate/30 bg-paper px-3 py-2 text-sm text-ink shadow-none transition placeholder:text-slate/70 focus-visible:border-signal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal disabled:cursor-not-allowed disabled:opacity-60";
+  "w-full rounded-md border border-graphite/30 bg-surface px-3 py-2 text-sm text-ink shadow-none transition placeholder:text-graphite/70 focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60";
 
 export function buttonClass(variant: "primary" | "secondary" | "danger" = "primary") {
   return cn(
-    "inline-flex min-h-10 items-center justify-center rounded-md px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-60",
-    variant === "primary" && "bg-signal text-ink hover:bg-signal/85",
-    variant === "secondary" && "border border-slate/30 bg-paper text-ink hover:bg-slate/10",
-    variant === "danger" && "bg-rust text-paper hover:bg-rust/90",
+    "inline-flex min-h-10 items-center justify-center rounded-md px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-60",
+    variant === "primary" && "bg-accent text-white hover:bg-accent/90",
+    variant === "secondary" && "border border-graphite/30 bg-surface text-ink hover:bg-canvas",
+    variant === "danger" && "bg-danger text-white hover:bg-danger/90",
   );
 }

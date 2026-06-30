@@ -50,11 +50,11 @@ export default function SigninPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
       <Panel className="w-full max-w-md">
         <p className="eyebrow mb-2">Nebula</p>
         <h1 className="page-title">Sign in</h1>
-        <p className="mt-2 text-sm leading-6 text-slate">
+        <p className="mt-2 text-sm leading-6 text-graphite">
           Welcome back to Nebula
         </p>
 
@@ -88,9 +88,9 @@ export default function SigninPage() {
           </Button>
         </form>
 
-        <p className="mt-4 text-center text-sm text-slate">
+        <p className="mt-4 text-center text-sm text-graphite">
           No account?{" "}
-          <a href="/auth/signup" className="focus-ring rounded-sm font-semibold text-ink underline decoration-signal decoration-2 underline-offset-4">
+          <a href="/auth/signup" className="focus-ring rounded-sm font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4">
             Sign up
           </a>
         </p>

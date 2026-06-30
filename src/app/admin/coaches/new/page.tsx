@@ -13,7 +13,7 @@ export default function CreateCoachPage() {
       <main className="page-shell">
         <Panel>
           <h1 className="page-title">Account Created</h1>
-          <p className="mt-3 font-mono text-sm text-slate">User ID: {state.userId}</p>
+          <p className="mt-3 font-mono text-sm text-graphite">User ID: {state.userId}</p>
           <ButtonLink href="/admin/coaches" className="mt-5">Back to coaches</ButtonLink>
         </Panel>
       </main>
@@ -46,7 +46,7 @@ export default function CreateCoachPage() {
           </Field>
 
           <label htmlFor="createAsAdmin" className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <input id="createAsAdmin" name="createAsAdmin" type="checkbox" className="h-4 w-4 accent-signal focus-ring" />
+            <input id="createAsAdmin" name="createAsAdmin" type="checkbox" className="h-4 w-4 accent-accent focus-ring" />
             Create as Admin
           </label>
 

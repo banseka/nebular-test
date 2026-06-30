@@ -21,17 +21,17 @@ export default async function RootLayout({
     <html lang="en">
       <body>
         {session?.user && role ? (
-          <div className="min-h-screen bg-paper text-ink md:flex">
+          <div className="min-h-screen bg-canvas text-ink flex flex-col">
             <NavBar
               user={{
                 name: session.user.name || session.user.email || "User",
                 role,
               }}
             />
-            <div className="min-w-0 flex-1 md:pl-64">{children}</div>
+            <main className="min-w-0 flex-1">{children}</main>
           </div>
         ) : (
-          children
+          <main className="min-h-screen bg-canvas text-ink">{children}</main>
         )}
       </body>
     </html>

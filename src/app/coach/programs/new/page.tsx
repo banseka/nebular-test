@@ -108,7 +108,7 @@ export default function NewProgramPage() {
             </Field>
           </div>
 
-          <fieldset className="rounded-lg border border-slate/20 p-4">
+          <fieldset className="rounded-lg border border-graphite/20 p-4">
             <legend className="px-2 font-semibold text-ink">Learning Outcomes</legend>
             <div className="space-y-3">
               {outcomes.map((outcome, index) => (

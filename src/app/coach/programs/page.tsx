@@ -35,7 +35,7 @@ export default async function CoachProgramsPage() {
               <Panel>
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div>
-                    <h2 className="font-display text-2xl font-semibold text-ink">
+                    <h2 className="font-sans text-2xl font-bold tracking-tight text-ink">
                       <a className="focus-ring rounded-sm" href={`/coach/programs/${program.id}`}>
                         {program.title}
                       </a>

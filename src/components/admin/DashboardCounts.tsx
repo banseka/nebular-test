@@ -19,10 +19,10 @@ export function DashboardCounts({ counts }: DashboardCountsProps) {
       {cards.map((card) => (
         <div
           key={card.key}
-          className="rounded-lg border border-slate/20 bg-paper p-4 text-center"
+          className="rounded-lg border border-graphite/20 bg-surface p-4 text-center"
         >
           <p className="font-mono text-3xl font-bold text-ink">{counts[card.key]}</p>
-          <p className="mt-1 text-sm text-slate">{card.label}</p>
+          <p className="mt-1 text-sm text-graphite">{card.label}</p>
         </div>
       ))}
     </div>

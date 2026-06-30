@@ -52,7 +52,7 @@ export default async function EditProgramPage({ params }: Props) {
             ) : (
               <ul className="mt-4 space-y-3">
                 {cohorts.map((cohort) => (
-                  <li key={cohort.id} className="rounded-md border border-slate/20 p-3">
+                  <li key={cohort.id} className="rounded-md border border-graphite/20 p-3">
                     <a className="focus-ring rounded-sm font-semibold text-ink" href={`/coach/cohorts/${cohort.id}/edit`}>
                       {cohort.startDate.toLocaleDateString()} to {cohort.endDate.toLocaleDateString()}
                     </a>
@@ -75,7 +75,7 @@ export default async function EditProgramPage({ params }: Props) {
             </Panel>
           ) : (
             <Panel>
-              <p className="text-sm font-semibold text-slate">Publish this program before creating cohorts.</p>
+              <p className="text-sm font-semibold text-graphite">Publish this program before creating cohorts.</p>
             </Panel>
           )}
         </div>

@@ -12,7 +12,7 @@ export default function Error({
     <main className="flex min-h-[60vh] items-center justify-center px-4 text-center">
       <Panel>
         <h2 className="section-title">Something went wrong</h2>
-        <p className="mt-2 text-sm text-slate">
+        <p className="mt-2 text-sm text-graphite">
           An unexpected error occurred. Please try again.
         </p>
         <div className="mt-6 flex justify-center gap-4">

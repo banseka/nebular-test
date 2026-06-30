@@ -43,12 +43,12 @@ export default async function MyProgramsPage() {
                 <Panel>
                   <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                     <div>
-                      <h2 className="font-display text-2xl font-semibold text-ink">
+                      <h2 className="font-sans text-2xl font-bold tracking-tight text-ink">
                         <a className="focus-ring rounded-sm" href={`/programs/${program.id}`}>
                           {program.title}
                         </a>
                       </h2>
-                      <p className="mt-2 text-sm text-slate">Coach {program.coach.name}</p>
+                      <p className="mt-2 text-sm text-graphite">Coach {program.coach.name}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Badge tone="success">{cohort.status}</Badge>
@@ -58,7 +58,7 @@ export default async function MyProgramsPage() {
                     </div>
                   </div>
 
-                  <p className="font-mono text-sm text-slate">
+                  <p className="font-mono text-sm text-graphite">
                     {formatDate(cohort.startDate)} to {formatDate(cohort.endDate)}
                   </p>
                   <SessionRail

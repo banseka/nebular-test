@@ -138,13 +138,13 @@ export default function EditProgramForm({ program }: { program: ProgramData }) {
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="section-title">Edit Program</h2>
-          <p className="mt-2 text-sm text-slate">Status: <Badge tone={program.status === "PUBLISHED" ? "success" : "muted"}>{program.status}</Badge></p>
+          <p className="mt-2 text-sm text-graphite">Status: <Badge tone={program.status === "PUBLISHED" ? "success" : "muted"}>{program.status}</Badge></p>
         </div>
         <ButtonLink href="/coach/programs" variant="secondary">Back to programs</ButtonLink>
       </div>
 
       {state && "cohortWarning" in state && state.cohortWarning && (
-        <p className="mb-4 rounded-md border border-signal/40 bg-signal/15 p-3 text-sm font-semibold text-ink">
+        <p className="mb-4 rounded-md border border-accent/40 bg-accent/15 p-3 text-sm font-semibold text-ink">
           Warning: Changing sessionsCount will not affect existing cohorts. Only new cohorts will use the new count.
         </p>
       )}
@@ -192,7 +192,7 @@ export default function EditProgramForm({ program }: { program: ProgramData }) {
         </Field>
         </div>
 
-        <fieldset className="rounded-lg border border-slate/20 p-4">
+        <fieldset className="rounded-lg border border-graphite/20 p-4">
           <legend className="px-2 font-semibold text-ink">Learning Outcomes</legend>
           <div className="space-y-3">
           {outcomes.map((o, i) => (

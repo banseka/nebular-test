@@ -26,11 +26,11 @@ export default async function CoachesListPage() {
         <EmptyState title="No coaches yet" />
       ) : (
         <Panel>
-          <ul className="divide-y divide-slate/15">
+          <ul className="divide-y divide-graphite/15">
             {coaches.map((coach) => (
               <li key={coach.id} className="flex flex-col gap-1 py-3 md:flex-row md:items-center md:justify-between">
                 <span className="font-semibold text-ink">{coach.name}</span>
-                <span className="font-mono text-sm text-slate">{coach.email}</span>
+                <span className="font-mono text-sm text-graphite">{coach.email}</span>
               </li>
             ))}
           </ul>

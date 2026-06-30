@@ -103,7 +103,7 @@ export default function EditCohortSessionsForm({ cohort }: { cohort: CohortData 
   return (
     <Panel>
       {statusState?.ok && (
-        <p className="mb-4 rounded-md border border-moss/30 bg-moss/10 px-3 py-2 text-sm font-semibold text-moss">
+        <p className="mb-4 rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm font-semibold text-success">
           Cohort status updated.
         </p>
       )}
@@ -120,15 +120,15 @@ export default function EditCohortSessionsForm({ cohort }: { cohort: CohortData 
 
       <form onSubmit={saveSessions} className="space-y-5">
         {sessionState?.ok && (
-          <p className="rounded-md border border-moss/30 bg-moss/10 px-3 py-2 text-sm font-semibold text-moss">
+          <p className="rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm font-semibold text-success">
             Sessions saved.
           </p>
         )}
         {sessionState && "error" in sessionState && <InlineError message={sessionState.error} />}
 
         {sessions.map((session, index) => (
-          <fieldset key={session.id} className="rounded-lg border border-slate/20 p-4">
-            <legend className="px-2 font-mono text-sm font-semibold text-slate">Session {session.order}</legend>
+          <fieldset key={session.id} className="rounded-lg border border-graphite/20 p-4">
+            <legend className="px-2 font-mono text-sm font-semibold text-graphite">Session {session.order}</legend>
 
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Title" htmlFor={`title-${session.id}`}>

@@ -39,13 +39,13 @@ export default async function ProgramDetailPage({ params, searchParams }: Progra
       </p>
 
       {searchParams?.error ? (
-        <p className="mb-4 rounded-md border border-rust/30 bg-rust/10 px-3 py-2 text-sm font-semibold text-rust">
+        <p className="mb-4 rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">
           {searchParams.error}
         </p>
       ) : null}
 
       {searchParams?.enrolled ? (
-        <p className="mb-4 rounded-md border border-moss/30 bg-moss/10 px-3 py-2 text-sm font-semibold text-moss">
+        <p className="mb-4 rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm font-semibold text-success">
           Enrollment confirmed.
         </p>
       ) : null}
@@ -59,9 +59,9 @@ export default async function ProgramDetailPage({ params, searchParams }: Progra
       <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr]">
         <Panel>
           <h2 className="section-title">Learning Outcomes</h2>
-          <ul className="mt-4 grid gap-3 text-sm leading-6 text-slate">
+          <ul className="mt-4 grid gap-3 text-sm leading-6 text-graphite">
             {program.learningOutcomes.map((outcome) => (
-              <li key={outcome} className="rounded-md border border-slate/20 bg-paper px-3 py-2">
+              <li key={outcome} className="rounded-md border border-graphite/20 bg-surface px-3 py-2">
                 {outcome}
               </li>
             ))}
@@ -77,7 +77,7 @@ export default async function ProgramDetailPage({ params, searchParams }: Progra
             </div>
             <div>
               <dt className="eyebrow">Target Audience</dt>
-              <dd className="mt-1 text-sm leading-6 text-slate">{program.targetAudience}</dd>
+              <dd className="mt-1 text-sm leading-6 text-graphite">{program.targetAudience}</dd>
             </div>
             <div>
               <dt className="eyebrow">Sessions</dt>
@@ -108,7 +108,7 @@ export default async function ProgramDetailPage({ params, searchParams }: Progra
                           <Badge tone={cohort.status === CohortStatus.OPEN ? "success" : "muted"}>
                             {cohort.status}
                           </Badge>
-                          <span className="font-mono text-sm text-slate">
+                          <span className="font-mono text-sm text-graphite">
                             {formatDate(cohort.startDate)} to {formatDate(cohort.endDate)}
                           </span>
                         </div>
@@ -124,7 +124,7 @@ export default async function ProgramDetailPage({ params, searchParams }: Progra
                           <Button type="submit">Enroll</Button>
                         </form>
                       ) : (
-                        <span className="text-sm font-semibold text-slate">
+                        <span className="text-sm font-semibold text-graphite">
                           {isStudent ? "Enrollment unavailable" : "Student enrollment only"}
                         </span>
                       )}
